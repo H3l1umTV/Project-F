@@ -1621,5 +1621,1197 @@ render();
 
 render();
 </script>
+
+  
+<style>
+.pf21-tabs{
+display:flex;
+flex-wrap:wrap;
+gap:7px;
+margin:0 0 15px;
+}
+.pf21-tabs .active{
+background:#7854ca;
+color:white;
+}
+.pf21-grid{
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:15px;
+}
+.pf21-field{
+display:grid;
+gap:5px;
+color:var(--muted);
+font-size:13px;
+margin:10px 0;
+}
+.pf21-field textarea{
+width:100%;
+min-height:80px;
+color:#f1f0fa;
+background:#10121e;
+border:1px solid var(--line);
+border-radius:8px;
+font:inherit;
+padding:12px;
+resize:vertical;
+}
+.pf21-block{margin-top:15px}
+.pf21-entry{
+display:grid;
+gap:7px;
+margin-top:12px;
+}
+.pf21-entry p{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+.pf21-kpi{
+font-size:26px;
+font-weight:800;
+color:#d9c6ff;
+}
+.pf21-skill{
+border-left:3px solid #735bb7;
+}
+.pf21-skill.locked{opacity:.52}
+.pf21-shop .avatar{
+max-width:170px;
+margin:auto;
+}
+.pf21-chart{
+width:100%;
+height:auto;
+margin-top:12px;
+display:block;
+}
+.pf21-chart text{
+font:10px system-ui;
+fill:#b7b2c7;
+}
+.pf21-check{
+width:auto;
+accent-color:#a98bff;
+}
+.pf21-coin{
+color:#e5ba76;
+font-weight:750;
+}
+@media(max-width:600px){
+.pf21-grid{grid-template-columns:1fr}
+.nav{
+overflow-x:auto;
+justify-content:flex-start;
+padding-bottom:3px;
+}
+.nav button{
+min-width:55px;
+flex-shrink:0;
+}
+}
+</style>
+
+<script>
+(function(){
+"use strict";
+if(typeof state==="undefined"||
+typeof normalize!=="function")return;
+if(window.pf21Installed)return;
+window.pf21Installed=true;
+
+const upgradeTasks=[
+{id:"pf21-read",n:"20 Seiten lesen",type:"daily",xp:10},
+{id:"pf21-supp",n:"Geplante Supplements nehmen",type:"daily",xp:5},
+{id:"pf21-smoke",n:"Rauchfrei bleiben",type:"daily",xp:15},
+{id:"pf21-journal",n:"Wochenbuch schreiben",type:"weekly",xp:50}
+];
+
+const monthlyDefaults=[
+{id:"month-reflection",n:"Monatsrückblick schreiben",xp:35},
+{id:"month-project",n:"An einem persönlichen Projekt arbeiten",xp:30},
+{id:"month-budget",n:"Monatsfinanzen überprüfen",xp:25}
+];
+
+function migrate(s){
+if(!s.pf21||typeof s.pf21!=="object")s.pf21={};
+const p=s.pf21;
+
+["journal","books","gym","weights","milestones","owned"]
+.forEach(k=>{
+if(!Array.isArray(p[k]))p[k]=[];
+});
+
+if(!Array.isArray(p.monthly))
+p.monthly=copy(monthlyDefaults);
+
+if(!p.migrated){
+const oldIds=[
+"d-read","d-pause","d-plan",
+"w-reflect","w-money","w-rest"
+];
+
+s.tasks=s.tasks.filter(t=>
+!oldIds.includes(t.id)&&
+!upgradeTasks.some(x=>x.id===t.id));
+
+s.tasks.push(...copy(upgradeTasks));
+p.migrated=true;
+}
+
+if(!p.equipped)p.equipped="";
+if(!Number.isFinite(p.spent))p.spent=0;
+return s;
+}
+
+const oldNormalize=normalize;
+normalize=function(s){
+return migrate(oldNormalize(s));
+};
+
+state=migrate(state);
+save();
+
+const data=()=>state.pf21;
+const sunday=()=>new Date().getDay()===0;
+const monthKey=()=>dateKey().slice(0,7);
+const tk=t=>t.id+"@"+(
+t.type==="daily"?dateKey():weekKey()
+);
+
+const q=(tag,cl,txt,parent)=>
+el(tag,cl,txt,parent);
+
+const section=(parent,title)=>{
+const c=block(parent);
+heading(c,title);
+return c;
+};
+
+function inputField(parent,label,value="",type="text"){
+const l=q("label","pf21-field",label,parent);
+const x=q("input","",null,l);
+x.type=type;
+x.value=value;
+return x;
+}
+
+function noteField(parent,label,value=""){
+const l=q("label","pf21-field",label,parent);
+const x=q("textarea","",null,l);
+x.value=value;
+return x;
+}
+
+function selectBox(parent,label,options,value){
+const l=q("label","pf21-field",label,parent);
+const s=q("select","",null,l);
+
+options.forEach(([v,n])=>{
+const o=q("option","",n,s);
+o.value=v;
+o.selected=String(v)===String(value);
+});
+
+return s;
+}
+
+function checkField(parent,label,value=true){
+const l=q("label","row",null,parent);
+const x=q("input","pf21-check",null,l);
+x.type="checkbox";
+x.checked=value;
+q("span","",label,l);
+return x;
+}
+
+function dialog(title,build,submit,remove){
+const d=$("dialog");
+
+if(d.open)d.close();
+d.replaceChildren();
+q("h2","",title,d);
+
+const f=q("form","form-grid",null,d);
+const fields=build(f);
+const footer=q("div","dialog-footer",null,f);
+
+if(remove){
+btn("Löschen",()=>{
+if(confirm("Eintrag wirklich löschen?")){
+d.close();
+remove();
+}
+},footer,"btn danger");
+}
+
+btn("Abbrechen",()=>d.close(),footer,"btn ghost");
+
+const b=q("button","btn primary","Speichern",footer);
+b.type="submit";
+
+f.onsubmit=e=>{
+e.preventDefault();
+if(submit(fields)!==false)d.close();
+};
+
+d.showModal();
+}
+
+function mainGoal(id){
+return state.goals.find(g=>g.id===id||
+(id==="smoke"&&g.n==="Rauchfrei"));
+}
+
+function incrementGoal(id){
+const g=mainGoal(id);
+if(!g||g.v>=g.t)return 0;
+const n=Math.min(1,g.t-g.v);
+g.v+=n;
+return n;
+}
+
+/* WOCHENBUCH */
+
+function journalEntry(week){
+return data().journal.find(e=>e.week===week);
+}
+
+function editJournal(entry){
+const week=entry?.week||weekKey();
+
+if(!entry&&!sunday()){
+notify("Dein Wochenbuch ist am Sonntag verfügbar.");
+return;
+}
+
+dialog("Wochenbuch · "+week,f=>{
+
+const m=selectBox(f,"Wie war deine Woche?",[
+["1","😞 Sehr schwierig"],
+["2","😕 Schwierig"],
+["3","😐 Durchwachsen"],
+["4","🙂 Gut"],
+["5","😄 Sehr gut"]
+],entry?.mood||"3");
+
+const good=noteField(f,
+"Was lief diese Woche gut?",
+entry?.good||"");
+
+good.required=true;
+
+const emotions=noteField(f,
+"Was hat dich emotional beschäftigt?",
+entry?.emotions||"");
+
+const better=noteField(f,
+"Was hätte ich besser machen können?",
+entry?.better||"");
+
+const next=noteField(f,
+"Was möchte ich nächste Woche anders machen?",
+entry?.next||"");
+
+return {m,good,emotions,better,next};
+
+},f=>{
+
+if(!f.good.value.trim()){
+notify("Schreibe mindestens einen kurzen Eintrag.");
+return false;
+}
+
+if(!entry&&!sunday()){
+notify("Neue Wochenbucheinträge sind nur sonntags möglich.");
+return false;
+}
+
+change(()=>{
+
+const values={
+week,
+mood:f.m.value,
+good:f.good.value.trim(),
+emotions:f.emotions.value.trim(),
+better:f.better.value.trim(),
+next:f.next.value.trim(),
+edited:dateKey()
+};
+
+if(entry){
+Object.assign(entry,values);
+}else{
+
+data().journal.unshift({
+...values,
+id:uid(),
+day:dateKey()
+});
+
+const k="pf21-journal@"+week;
+
+if(!state.done[k]){
+const mainAdded=incrementGoal("reflection");
+
+state.done[k]={
+xp:50,
+day:dateKey(),
+name:"Wochenbuch geschrieben",
+mainAdded
+};
+
+log("Wochenbuch geschrieben · +50 XP","journal");
+state.logs[0].taskKey=k;
+}
+}
+
+},entry?"Wochenbuch aktualisiert":"Wochenbuch gespeichert!");
+});
+}
+
+/* NEUE DAILY UND WEEKLY QUESTS */
+
+const oldRenderTask=renderTask;
+
+renderTask=function(parent,t){
+
+if(t.id==="pf21-journal"){
+const entry=journalEntry(weekKey());
+const r=q("div","task",null,parent);
+
+const b=btn(entry?"✓":"",()=>editJournal(entry),
+r,"check"+(entry?" done":""));
+
+b.disabled=!entry&&!sunday();
+b.setAttribute("aria-label","Wochenbuch schreiben");
+
+const text=q("div","task-text",null,r);
+q("strong","",t.n,text);
+
+q("p","muted",
+entry?"Gespeichert · Eintrag öffnen":
+sunday()?"Heute verfügbar":"Verfügbar am Sonntag",
+text);
+
+q("span","xp","+50 XP",r);
+return;
+}
+
+if(t.id==="pf21-smoke"){
+const k=tk(t);
+const is=Boolean(state.done[k]);
+const r=q("div","task",null,parent);
+
+const b=btn(is?"✓":"",()=>change(()=>{
+
+if(is){
+const g=mainGoal("smoke");
+
+if(g)g.v=Math.max(0,
+g.v-num(state.done[k].mainAdded));
+
+delete state.done[k];
+state.logs=state.logs.filter(l=>l.taskKey!==k);
+
+}else{
+
+const mainAdded=incrementGoal("smoke");
+
+state.done[k]={
+xp:t.xp,
+day:dateKey(),
+name:t.n,
+mainAdded
+};
+
+log("Rauchfreier Tag · +"+t.xp+" XP","routine");
+state.logs[0].taskKey=k;
+}
+
+},is?"Abschluss rückgängig":"Rauchfreier Tag erfasst"),
+r,"check"+(is?" done":""));
+
+b.setAttribute("aria-label",t.n);
+
+q("div","task-text"+(is?" done":""),t.n,r);
+q("span","xp","+15 XP",r);
+return;
+}
+
+oldRenderTask(parent,t);
+};
+
+function showJournal(v){
+const c=section(v,"Mein Wochenbuch");
+
+q("p","muted",
+"Jeden Sonntag erscheint eine neue Reflexion. Deine Einträge bleiben privat in diesem Browser.",c);
+
+const current=journalEntry(weekKey());
+
+const b=btn(
+current?"Diese Woche bearbeiten":"Wochenbuch öffnen",
+()=>editJournal(current),
+c,"btn primary");
+
+b.disabled=!current&&!sunday();
+b.style.marginTop="12px";
+
+if(!current&&!sunday()){
+q("p","muted",
+"Der nächste Eintrag wird am Sonntag freigeschaltet.",c);
+}
+
+const search=inputField(c,"Rückblicke durchsuchen");
+search.placeholder="Stichwort eingeben";
+
+const list=q("div","pf21-block",null,v);
+
+function draw(){
+list.replaceChildren();
+const query=search.value.toLowerCase().trim();
+
+const rows=data().journal.filter(e=>
+[e.week,e.good,e.emotions,e.better,e.next]
+.join(" ").toLowerCase().includes(query))
+.sort((a,b)=>b.week.localeCompare(a.week));
+
+rows.forEach(e=>{
+
+const a=section(list,"Woche ab "+e.week+" · "+
+["","😞","😕","😐","🙂","😄"][Number(e.mood)]);
+
+a.style.marginBottom="12px";
+
+[
+["Das lief gut",e.good],
+["Emotionen",e.emotions],
+["Was ich verbessern möchte",e.better],
+["Nächste Woche",e.next]
+].forEach(([label,value])=>{
+
+if(value){
+const x=q("div","pf21-entry",null,a);
+q("small","",label,x);
+q("p","",value,x);
+}
+});
+
+btn("Eintrag bearbeiten",()=>editJournal(e),a,"btn ghost");
+});
+
+if(!rows.length)
+q("p","empty","Keine passenden Wochenbucheinträge.",list);
+}
+
+search.oninput=draw;
+draw();
+}
+
+/* GEWICHTSTRACKER */
+
+function weightCard(parent){
+const c=section(parent,"Gewichtsprotokoll");
+
+const weights=data().weights.slice().sort((a,b)=>
+a.day.localeCompare(b.day)||
+String(a.id).localeCompare(String(b.id)));
+
+const latest=weights[weights.length-1];
+
+q("div","pf21-kpi",
+latest?fmt(latest.kg)+" kg":"Noch kein Messwert",c);
+
+q("p","muted",
+"Persönliches Ziel: 80 kg · keine XP oder Rangwertung",c);
+
+btn("Messwert hinzufügen",
+()=>editWeight(),c,"btn primary").style.marginTop="10px";
+
+if(weights.length){
+
+const low=Math.min(80,...weights.map(w=>num(w.kg)))-2;
+const high=Math.max(80,...weights.map(w=>num(w.kg)))+2;
+
+const y=n=>12+(high-n)/(high-low)*110;
+const x=i=>25+i*250/Math.max(1,weights.length-1);
+
+const pts=weights.map((w,i)=>
+x(i)+","+y(w.kg)).join(" ");
+
+const chart=q("div","",null,c);
+
+chart.innerHTML=
+'<svg class="pf21-chart" viewBox="0 0 300 145" xmlns="http://www.w3.org/2000/svg">'+
+'<line x1="25" x2="275" y1="'+y(80)+'" y2="'+y(80)+'" stroke="#9584b5" stroke-dasharray="4 4"/>'+
+'<text x="25" y="'+Math.max(10,y(80)-4)+'">80 kg</text>'+
+'<polyline points="'+pts+'" fill="none" stroke="#ad91ff" stroke-width="2.5"/>'+
+weights.map((w,i)=>
+'<circle cx="'+x(i)+'" cy="'+y(w.kg)+'" r="3" fill="#ad91ff"/>'
+).join("")+'</svg>';
+}
+
+weights.slice().reverse().slice(0,12).forEach(w=>{
+const r=q("div","log row",null,c);
+q("span","",w.day+" · "+fmt(w.kg)+" kg",r);
+btn("Bearbeiten",()=>editWeight(w),r,"btn ghost");
+});
+}
+
+function editWeight(entry){
+dialog("Gewicht eintragen",f=>{
+
+const kg=inputField(f,"Gewicht in kg",entry?.kg||"","number");
+kg.min=1;
+kg.max=500;
+kg.step=".1";
+kg.required=true;
+
+const day=inputField(f,"Datum",entry?.day||dateKey(),"date");
+day.required=true;
+
+return {kg,day};
+
+},f=>{
+
+const kg=num(f.kg.value);
+if(kg<=0||kg>500||!f.day.value)return false;
+
+change(()=>{
+const record={kg,day:f.day.value};
+
+if(entry)Object.assign(entry,record);
+else{
+data().weights.push({...record,id:uid()});
+log("Gewichtsmessung gespeichert","health");
+}
+
+},"Messwert gespeichert");
+
+},entry?()=>change(()=>
+data().weights=data().weights.filter(w=>w.id!==entry.id),
+"Messwert gelöscht"):null);
+}
+
+const oldQuestPage=questPage;
+
+questPage=function(v){
+oldQuestPage(v);
+
+if(questTab==="main"){
+
+Array.from(v.querySelectorAll("section")).filter(s=>{
+const h=s.querySelector("h2");
+return h&&/Körperfett|Bauchumfang/i.test(h.textContent);
+}).forEach(s=>s.remove());
+
+weightCard(v);
+}
+};
+
+/* BÜCHERREGAL */
+
+function editBook(entry){
+dialog(entry?"Buch bearbeiten":"Buch hinzufügen",f=>{
+
+const title=inputField(f,"Buchtitel",entry?.title||"");
+title.required=true;
+
+const author=inputField(f,"Autor",entry?.author||"");
+
+const rating=selectBox(f,"Bewertung",[
+[0,"Keine"],[1,"1/5"],[2,"2/5"],[3,"3/5"],
+[4,"4/5"],[5,"5/5"]
+],entry?.rating||0);
+
+const day=inputField(f,"Abgeschlossen am",
+entry?.day||dateKey(),"date");
+day.required=true;
+
+const notes=noteField(f,"Notizen / Erkenntnisse",entry?.notes||"");
+
+const count=entry?null:
+checkField(f,"Als gelesen zur Jahresquest zählen");
+
+return {title,author,rating,day,notes,count};
+
+},f=>{
+
+if(!f.title.value.trim())return false;
+
+change(()=>{
+
+const record={
+title:f.title.value.trim(),
+author:f.author.value.trim(),
+rating:num(f.rating.value),
+day:f.day.value,
+notes:f.notes.value.trim()
+};
+
+if(entry)Object.assign(entry,record);
+else{
+
+data().books.unshift({
+...record,
+id:uid(),
+counted:f.count.checked?incrementGoal("books"):0
+});
+
+log("Buch abgeschlossen: "+record.title,"book");
+}
+
+},"Buch gespeichert");
+
+},entry?()=>change(()=>
+data().books=data().books.filter(x=>x.id!==entry.id),
+"Bucheintrag gelöscht; Jahresfortschritt bleibt bestehen"):null);
+}
+
+function booksPage(v){
+const c=section(v,"Mein Bücherregal");
+
+q("div","pf21-kpi",data().books.length+" Bücher im Regal",c);
+
+btn("+ Buch hinzufügen",()=>editBook(),c,"btn primary");
+
+data().books.forEach(e=>{
+const a=section(v,e.title);
+a.classList.add("pf21-block");
+
+q("p","muted",
+(e.author?e.author+" · ":"")+e.day,a);
+
+if(e.rating)
+q("p","","★".repeat(e.rating)+"☆".repeat(5-e.rating),a);
+
+if(e.notes)q("p","pf21-entry",e.notes,a);
+
+btn("Bearbeiten",()=>editBook(e),a,"btn ghost");
+});
+}
+
+/* GYM-ARCHIV */
+
+function editGym(entry){
+dialog(entry?"Training bearbeiten":"Training erfassen",f=>{
+
+const name=inputField(f,"Training / Muskelgruppen",entry?.name||"");
+name.required=true;
+
+const day=inputField(f,"Datum",entry?.day||dateKey(),"date");
+day.required=true;
+
+const minutes=inputField(f,"Dauer in Minuten (optional)",
+entry?.minutes||"","number");
+minutes.min=0;
+
+const notes=noteField(f,"Trainingsnotizen",entry?.notes||"");
+
+const count=entry?null:
+checkField(f,"Zur Gym-Jahresquest zählen");
+
+return {name,day,minutes,notes,count};
+
+},f=>{
+
+if(!f.name.value.trim())return false;
+
+change(()=>{
+
+const record={
+name:f.name.value.trim(),
+day:f.day.value,
+minutes:Math.max(0,num(f.minutes.value)),
+notes:f.notes.value.trim()
+};
+
+if(entry)Object.assign(entry,record);
+else{
+
+data().gym.unshift({
+...record,id:uid(),
+counted:f.count.checked?incrementGoal("gym"):0
+});
+
+log("Training erfasst: "+record.name,"gym");
+}
+
+},"Training gespeichert");
+
+},entry?()=>change(()=>
+data().gym=data().gym.filter(x=>x.id!==entry.id),
+"Trainingseintrag gelöscht; Jahresfortschritt bleibt bestehen"):null);
+}
+
+function gymPage(v){
+const c=section(v,"Gym-Archiv");
+const g=mainGoal("gym");
+
+q("div","pf21-kpi",
+fmt(g?.v||0)+" / "+fmt(g?.t||250)+" Einheiten",c);
+
+bar(c,g?.v||0,g?.t||250);
+
+q("p","muted","Training und Erholung individuell einplanen.",c);
+
+btn("+ Training erfassen",
+()=>editGym(),c,"btn primary").style.marginTop="12px";
+
+data().gym.slice().sort((a,b)=>
+b.day.localeCompare(a.day)).forEach(e=>{
+
+const a=section(v,e.name);
+a.classList.add("pf21-block");
+
+q("p","muted",
+e.day+(e.minutes?" · "+e.minutes+" Min.":""),a);
+
+if(e.notes)q("p","pf21-entry",e.notes,a);
+
+btn("Bearbeiten",()=>editGym(e),a,"btn ghost");
+});
+}
+
+/* FINANZÜBERSICHT */
+
+function financePage(v){
+const c=section(v,"Finanzübersicht");
+const g=mainGoal("money");
+
+q("div","pf21-kpi",
+fmt(g?.v||0)+" € / "+fmt(g?.t||10000)+" €",c);
+
+bar(c,g?.v||0,g?.t||10000);
+
+q("p","muted",
+"Monatliche Einträge aus deiner Sparquest. Korrekturen verändern den Gesamtstand, nicht die historischen Einzahlungen.",c);
+
+const year=selectBox(c,"Jahr",[
+[2026,"2026"],[2027,"2027"],[2028,"2028"]
+],2027);
+
+const list=q("div","",null,c);
+
+function draw(){
+list.replaceChildren();
+
+for(let m=1;m<=12;m++){
+
+const prefix=year.value+"-"+String(m).padStart(2,"0");
+let sum=0;
+
+state.logs.filter(l=>
+String(l.day).startsWith(prefix)).forEach(l=>{
+
+if(!String(l.text).startsWith(g?.n||"Vermögensaufbau"))return;
+
+const match=String(l.text).match(/\+([\d.,]+)\s*€/);
+
+if(match)
+sum+=num(match[1].replace(/\./g,"").replace(",","."));
+});
+
+const r=q("div","log row",null,list);
+
+q("span","",
+new Date(Number(year.value),m-1,1)
+.toLocaleDateString("de-DE",{month:"long"}),r);
+
+q("strong","",fmt(sum)+" €",r);
+}
+}
+
+year.onchange=draw;
+draw();
+
+btn("Sparfortschritt erfassen",()=>{
+questTab="main";
+showPage("quests");
+},c,"btn primary");
+}
+
+/* PERSÖNLICHE MEILENSTEINE */
+
+function editMilestone(entry){
+dialog("Meilenstein",f=>{
+
+const title=inputField(f,"Besonderes Erlebnis / Erfolg",
+entry?.title||"");
+title.required=true;
+
+const day=inputField(f,"Datum",entry?.day||dateKey(),"date");
+day.required=true;
+
+const notes=noteField(f,"Erinnerung",entry?.notes||"");
+
+return {title,day,notes};
+
+},f=>{
+
+if(!f.title.value.trim())return false;
+
+change(()=>{
+
+const rec={
+title:f.title.value.trim(),
+day:f.day.value,
+notes:f.notes.value.trim()
+};
+
+if(entry)Object.assign(entry,rec);
+else{
+data().milestones.unshift({...rec,id:uid()});
+log("Meilenstein: "+rec.title,"milestone");
+}
+
+},"Meilenstein gespeichert");
+
+},entry?()=>change(()=>
+data().milestones=data().milestones.filter(x=>x.id!==entry.id),
+"Meilenstein gelöscht"):null);
+}
+
+function milestonesPage(v){
+const c=section(v,"Meine Meilensteine");
+
+btn("+ Meilenstein",()=>editMilestone(),c,"btn primary");
+
+data().milestones.forEach(e=>{
+const a=section(v,e.title);
+a.classList.add("pf21-block");
+
+q("small","",e.day,a);
+q("p","pf21-entry",e.notes,a);
+
+btn("Bearbeiten",()=>editMilestone(e),a,"btn ghost");
+});
+}
+
+/* MONTHLY QUESTS */
+
+function monthlyPage(v){
+const c=section(v,"Monatsquests · "+monthKey());
+
+q("p","muted",
+"Neue Aufgabenperiode am ersten Tag jedes Monats.",c);
+
+data().monthly.forEach(t=>{
+
+const k=t.id+"@"+monthKey();
+const is=!!state.done[k];
+const r=q("div","task",null,c);
+
+btn(is?"✓":"",()=>change(()=>{
+
+if(is){
+delete state.done[k];
+state.logs=state.logs.filter(l=>l.taskKey!==k);
+}else{
+
+state.done[k]={
+xp:t.xp,
+day:dateKey(),
+name:t.n
+};
+
+log(t.n+" · +"+t.xp+" XP","monthly");
+state.logs[0].taskKey=k;
+}
+
+},is?"Abschluss rückgängig":"Monatsquest abgeschlossen!"),
+r,"check"+(is?" done":""));
+
+q("div","task-text"+(is?" done":""),t.n,r);
+q("span","xp","+"+t.xp+" XP",r);
+
+btn("⋯",()=>monthlyEditor(t),r,"btn ghost");
+});
+
+btn("+ Monatsquest",()=>monthlyEditor(),c,"btn primary");
+}
+
+function monthlyEditor(t){
+dialog("Monatsquest",f=>{
+
+const n=inputField(f,"Aufgabe",t?.n||"");
+n.required=true;
+
+const xp=inputField(f,"XP",t?.xp||25,"number");
+xp.min=1;
+xp.max=100;
+
+return {n,xp};
+
+},f=>{
+
+if(!f.n.value.trim())return false;
+
+change(()=>{
+
+const item={
+n:f.n.value.trim(),
+xp:clamp(num(f.xp.value),1,100)
+};
+
+if(t)Object.assign(t,item);
+else data().monthly.push({...item,id:uid()});
+
+},"Monatsquest gespeichert");
+
+},t?()=>change(()=>
+data().monthly=data().monthly.filter(x=>x.id!==t.id),
+"Monatsquest gelöscht"):null);
+}
+
+/* SKILLTREE */
+
+const skills=[
+["Finanzen","Vermögensplaner","1.000 € Sparfortschritt",g=>g("money")>=1000],
+["Finanzen","Vermögensarchitekt","Sparziel erfüllt",g=>mainGoal("money")?.v>=mainGoal("money")?.t],
+["Stärke","Iron Will","10 Gym-Einheiten",g=>g("gym")>=10],
+["Stärke","Veteran","100 Gym-Einheiten",g=>g("gym")>=100],
+["Wissen","Scholar","1 Buch abgeschlossen",g=>g("books")>=1],
+["Wissen","Bookworm","10 Bücher abgeschlossen",g=>g("books")>=10],
+["Disziplin","Freedom","7 rauchfreie Tage",g=>g("smoke")>=7],
+["Disziplin","Unbroken","30 rauchfreie Tage",g=>g("smoke")>=30],
+["Reife","Clarity","3 Wochenbucheinträge",()=>data().journal.length>=3],
+["Reife","Inner Growth","12 Wochenbucheinträge",()=>data().journal.length>=12]
+];
+
+function skillsPage(v){
+const c=section(v,"Skilltree");
+
+q("p","muted",
+"Deine Fähigkeiten werden durch echte Fortschritte freigeschaltet.",c);
+
+const grid=q("div","pf21-grid pf21-block",null,v);
+const g=id=>mainGoal(id)?.v||0;
+
+skills.forEach(([a,n,d,condition])=>{
+
+const ok=!!condition(g);
+const b=block(grid,"card pf21-skill"+(ok?"":" locked"));
+
+q("small","",a,b);
+q("h3","",n,b);
+q("p","muted",d,b);
+
+badge(b,ok?"Freigeschaltet":"Gesperrt",ok?"ok":"");
+});
+}
+
+/* CHARAKTER-SHOP */
+
+const items=[
+{id:"frame",name:"Amethyst-Rahmen",cost:15,desc:"Violetter Rahmen für dein Hunter-Profil."},
+{id:"aura",name:"Smaragd-Aura",cost:35,desc:"Grünes Leuchten um Ren."},
+{id:"scarf",name:"Scharlach-Schal",cost:55,desc:"Ein roter Schal für deinen Hunter."},
+{id:"charm",name:"Silberne Brosche",cost:75,desc:"Ein silbernes Abzeichen am Mantel."}
+];
+
+function coins(){
+return Math.max(0,Math.floor(points()/10)-data().spent);
+}
+
+const oldAvatar=avatar;
+
+avatar=function(parent,r=rank(),animate=false){
+
+const a=oldAvatar(parent,r,animate);
+
+if(animate){
+
+const item=data().equipped;
+
+if(item==="frame")
+a.style.outline="2px solid #b68bff";
+
+if(item==="aura")
+a.style.filter="drop-shadow(0 0 13px #40e9ad)";
+
+const svg=a.querySelector("svg");
+
+if(svg&&item==="scarf"){
+svg.insertAdjacentHTML("beforeend",
+'<path fill="#9d264c" d="M27 33H44V38H40V48H36V38H27Z"/>'+
+'<path fill="#eb587e" d="M29 34H42V35H29Z"/>');
+}
+
+if(svg&&item==="charm"){
+svg.insertAdjacentHTML("beforeend",
+'<path fill="#e1e4f0" d="M40 43H43V46H40Z"/>'+
+'<rect x="41" y="44" width="1" height="1" fill="#647389"/>');
+}
+}
+return a;
+};
+
+function shopPage(v){
+const c=section(v,"Charakter-Shop");
+
+q("div","pf21-kpi pf21-coin",fmt(coins())+" F-Coins",c);
+q("p","muted","1 virtueller Coin je 10 XP. Kein Echtgeld.",c);
+
+avatar(c,activeOutfit(),true);
+
+const grid=q("div","pf21-grid pf21-block",null,v);
+
+items.forEach(item=>{
+
+const card=section(grid,item.name);
+
+q("p","muted",item.desc,card);
+q("p","pf21-coin",item.cost+" Coins",card);
+
+const owned=data().owned.includes(item.id);
+const equipped=data().equipped===item.id;
+
+const b=btn(
+equipped?"Ablegen":owned?"Ausrüsten":"Freischalten",
+()=>{
+
+if(!owned&&coins()<item.cost)return;
+
+change(()=>{
+
+if(!owned){
+data().spent+=item.cost;
+data().owned.push(item.id);
+}
+
+data().equipped=equipped?"":item.id;
+
+},equipped?"Kosmetik abgelegt":"Kosmetik ausgerüstet");
+
+},card,"btn primary");
+
+b.disabled=!owned&&coins()<item.cost;
+});
+}
+
+/* PROJECT F WRAPPED */
+
+function wrappedPage(v){
+const c=section(v,"PROJECT F WRAPPED 2027");
+
+q("p","muted",
+"Dein bisheriger persönlicher Jahresrückblick.",c);
+
+const grid=q("div","summary",null,c);
+
+const yearRows=state.logs.filter(l=>
+String(l.day).startsWith("2027"));
+
+const a=[
+["Level",lvl()],
+["Rang",rank()],
+["XP",fmt(points())],
+["Aktivitäten 2027",yearRows.length],
+["Wochenbucheinträge",data().journal.filter(x=>x.day?.startsWith("2027")).length],
+["Bücher 2027",data().books.filter(x=>x.day?.startsWith("2027")).length],
+["Trainingstage 2027",new Set(data().gym.filter(x=>x.day?.startsWith("2027")).map(x=>x.day)).size],
+["Meilensteine 2027",data().milestones.filter(x=>x.day?.startsWith("2027")).length],
+["Jahresquests",totalProgress()+"%"]
+];
+
+a.forEach(([n,value])=>{
+const s=q("div","stat",null,grid);
+q("strong","",String(value),s);
+q("small","",n,s);
+});
+
+const goals=section(v,"Deine Jahresziele");
+goals.classList.add("pf21-block");
+
+state.goals.filter(g=>g.type==="main").forEach(g=>{
+
+const r=q("div","row",null,goals);
+r.style.marginTop="12px";
+
+q("span","",g.n,r);
+q("small","",fmt(g.v)+" / "+fmt(g.t)+" "+g.u,r);
+
+bar(goals,g.v,g.t);
+});
+}
+
+/* ERWEITERTE NAVIGATION */
+
+let extraTab="monthly";
+
+const extraTabs=[
+["monthly","Monatsquests",monthlyPage],
+["skills","Skilltree",skillsPage],
+["shop","Shop",shopPage],
+["books","Bücherregal",booksPage],
+["gym","Gym",gymPage],
+["finance","Finanzen",financePage],
+["milestones","Meilensteine",milestonesPage],
+["weight","Gewicht",weightCard],
+["wrapped","Wrapped",wrappedPage]
+];
+
+function extrasPage(v){
+const tabs=q("div","pf21-tabs",null,v);
+
+extraTabs.forEach(([id,label])=>
+
+btn(label,()=>{
+extraTab=id;
+render();
+},tabs,"btn"+(extraTab===id?" active":""))
+);
+
+const selected=extraTabs.find(x=>x[0]===extraTab);
+if(selected)selected[2](v);
+}
+
+pages.splice(
+pages.length-1,0,
+["journal","▤","Wochenbuch"],
+["extras","✦","Mehr"]
+);
+
+const oldRender=render;
+
+render=function(){
+
+if(page!=="journal"&&page!=="extras"){
+oldRender();
+return;
+}
+
+const n=$("nav");
+n.replaceChildren();
+
+pages.forEach(([id,icon,label])=>{
+
+const b=btn(icon+" "+label,
+()=>showPage(id),n,id===page?"active":"");
+
+if(id===page)b.setAttribute("aria-current","page");
+});
+
+$("page-title").textContent=
+page==="journal"?"Wochenbuch":"Mehr";
+
+$("date-label").textContent=
+new Date().toLocaleDateString("de-DE",{
+weekday:"short",day:"numeric",month:"short"
+})+" · 2027";
+
+const v=$("view");
+v.replaceChildren();
+
+if(page==="journal")showJournal(v);
+else extrasPage(v);
+};
+
+render();
+})();
+</script>
+
 </body>
 </html>
