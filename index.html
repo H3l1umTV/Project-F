@@ -3,808 +3,1623 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>PROJECT F</title>
+<meta name="theme-color" content="#10111e">
+<title>PROJECT F 2.0</title>
 <style>
+:root{
+color-scheme:dark;
+--bg:#0b0c16;
+--panel:#151725;
+--line:#303248;
+--purple:#ad91ff;
+--muted:#a19fb8;
+--green:#85dcb2;
+}
 *{box-sizing:border-box}
 body{
 margin:0;
-background:#090b17;
-color:#eef0ff;
-font-family:system-ui,sans-serif;
+background:radial-gradient(ellipse at 80% 0%,#251939,transparent 40%),var(--bg);
+color:#f1f0fa;
+font:15px/1.5 system-ui,sans-serif;
+min-height:100vh;
 }
-main{
-max-width:600px;
-margin:auto;
-padding:24px 16px 60px;
-}
-h1{
-color:#b6a1ff;
-letter-spacing:6px;
-text-shadow:0 0 24px #7954ff;
-}
-h2{font-size:20px}
-h3{margin:0 0 10px}
-small{color:#a6accb}
-.card{
-background:#15182b;
-border:1px solid #35365b;
-border-radius:16px;
-padding:18px;
-margin:12px 0;
-}
-.row{
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:8px;
-}
-.big{
-font-size:38px;
-font-weight:bold;
-color:#b9a5ff;
-}
-progress{
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+button:disabled{opacity:.4;cursor:default}
+input,select{
 width:100%;
-height:12px;
-accent-color:#9b7cff;
-}
-button,input{
-font:inherit;
-border:1px solid #514c85;
-border-radius:10px;
-background:#252344;
+background:#10121e;
+border:1px solid var(--line);
+border-radius:8px;
 color:white;
 padding:12px;
-margin:4px 0;
+min-width:0;
 }
-button{cursor:pointer}
-button:active{background:#6951bd}
-input{width:100%}
-nav{
+h1,h2,h3,p{margin:0}
+small,.muted{color:var(--muted)}
+.shell{
+max-width:1450px;
+margin:auto;
+display:grid;
+grid-template-columns:220px minmax(0,1fr);
+min-height:100vh;
+}
+.sidebar{
+padding:25px 16px;
+position:sticky;
+top:0;
+height:100vh;
+border-right:1px solid var(--line);
 display:flex;
-gap:6px;
-flex-wrap:wrap;
+flex-direction:column;
+gap:26px;
 }
-nav button{flex:1}
-.active{
-background:#6951bd;
+.brand{
+font-size:23px;
+font-weight:850;
+letter-spacing:4px;
+color:#c5afff;
 }
-</style>
-</head>
-<body>
-<main>
-<small>2027 · PERSONAL LEVELING SYSTEM</small>
-<h1>PROJECT F</h1>
-<div class="card">
-<div class="row">
-<div>
-<small>PLAYER LEVEL</small>
-<div class="big" id="level">1</div>
-</div>
-<div>
-<small>HUNTER RANK</small>
-<div class="big" id="rank">E</div>
-</div>
-</div>
-<progress id="xpbar" max="100" value="0"></progress>
-<small id="xptext">0 / 100 XP</small>
-</div>
-<nav id="nav"></nav>
-<div id="view"></div>
-</main>
-<script>
-const initialGoals=[
-{n:"Vermögensaufbau",t:10000,v:0,u:"€",a:"Finanzen",step:100},
-{n:"Gym",t:250,v:0,u:"Einheiten",a:"Stärke",step:1},
-{n:"Bücher lesen",t:20,v:0,u:"Bücher",a:"Wissen",step:1},
-{n:"Rauchfrei",t:365,v:0,u:"Tage",a:"Disziplin",step:1},
-{n:"Emotionale Entwicklung",t:52,v:0,u:"Reflexionen",a:"Reife",step:1}
-];
-
-let state;
-try{
-state=JSON.parse(localStorage.getItem("project-f"));
-}catch(e){}
-state=state||{goals:initialGoals,logs:[],fat:[]};
-let tab="Quests";
-
-function save(){
-try{
-localStorage.setItem("project-f",JSON.stringify(state));
-}catch(e){
-alert("Speicherung nicht verfügbar.");
+.brand small{
+display:block;
+font-size:10px;
+letter-spacing:2px;
 }
+.nav{display:grid;gap:6px}
+.nav button{
+border:0;
+background:transparent;
+text-align:left;
+border-radius:9px;
+padding:13px;
+color:var(--muted);
+font-weight:650;
 }
-
-function element(tag,text,parent){
-const e=document.createElement(tag);
-e.textContent=text;
-parent.appendChild(e);
-return e;
+.nav button.active{
+background:#28213e;
+color:#d4c3ff;
+box-shadow:inset 3px 0 var(--purple);
 }
-
-function button(text,action,parent){
-const b=element("button",text,parent);
-b.onclick=action;
-return b;
+.sidefoot{
+margin-top:auto;
+font-size:12px;
+color:var(--muted);
 }
-
-function card(parent){
-const c=element("div","",parent);
-c.className="card";
-return c;
+main{padding:30px 32px 80px;min-width:0}
+.topbar{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+margin-bottom:20px;
 }
-
-function bar(value,max,parent){
-const p=element("progress","",parent);
-p.max=max;
-p.value=value;
+.topbar h1{font-size:30px}
+.card{
+background:linear-gradient(145deg,#191a2b,#141623);
+border:1px solid var(--line);
+border-radius:15px;
+padding:20px;
+min-width:0;
 }
-
-function render(){
-const xp=Math.floor(state.goals.reduce(
-(s,g)=>s+Math.min(1,g.v/g.t)*1980,0));
-const level=Math.min(100,1+Math.floor(xp/100));
-const rank=level>=100?"S":level>=75?"A":
-level>=50?"B":level>=30?"C":level>=15?"D":"E";
-
-document.getElementById("level").textContent=level;
-document.getElementById("rank").textContent=rank;
-document.getElementById("xpbar").value=
-level===100?100:xp%100;
-document.getElementById("xptext").textContent=
-xp+" XP gesamt";
-
-const nav=document.getElementById("nav");
-nav.replaceChildren();
-["Quests","Stats","Erfolge","Chronik"].forEach(t=>{
-const b=button(t,()=>{tab=t;render()},nav);
-if(t===tab)b.className="active";
-});
-
-const view=document.getElementById("view");
-view.replaceChildren();
-
-if(tab==="Quests"){
-element("h2","MAIN QUESTS",view);
-
-state.goals.forEach(g=>{
-const c=card(view);
-element("h3",g.n,c);
-element("small",g.v+" / "+g.t+" "+g.u,c);
-bar(g.v,g.t,c);
-
-const input=element("input","",c);
-input.type="number";
-input.min=0;
-input.step="any";
-input.value=g.step;
-
-button("+ Fortschritt",()=>{
-const amount=Number(input.value);
-if(amount>0&&Number.isFinite(amount)){
-const old=g.v;
-g.v=Math.min(g.t,g.v+amount);
-state.logs.unshift({
-text:g.n+" +"+(g.v-old)+" "+g.u,
-date:new Date().toLocaleString("de-DE")
-});
-save();
-render();
+.grid{display:grid;gap:15px}
+.dashboard{
+grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
 }
-},c);
-
-button("Korrigieren",()=>{
-const x=prompt("Neuer Gesamtstand",g.v);
-if(x!==null&&x.trim()!==""&&
-Number.isFinite(+x)&&+x>=0){
-g.v=Math.min(g.t,+x);
-save();
-render();
-}
-},c);
-});
-
-button("+ Eigene Quest",()=>{
-const n=prompt("Quest-Name");
-if(!n)return;
-const t=Number(prompt("Zielmenge"));
-if(t>0&&Number.isFinite(t)){
-state.goals.push({
-n,t,v:0,u:"",a:"Disziplin",step:1
-});
-save();
-render();
-}
-},view);
-
-const c=card(view);
-element("h3","Körperfett",c);
-element("small","Hauptziel: unter 20 % | Bonus: 15 %",c);
-button("Messwert eintragen",()=>{
-const x=prompt("Körperfett in Prozent");
-if(x!==null&&+x>0&&+x<100){
-state.fat.unshift({
-v:+x,date:new Date().toLocaleDateString("de-DE")
-});
-save();
-render();
-}
-},c);
-state.fat.slice(0,5).forEach(f=>{
-element("p",f.date+" · "+f.v+" %",c);
-});
-}
-
-if(tab==="Stats"){
-element("h2","DEINE ATTRIBUTE",view);
-state.goals.forEach(g=>{
-const c=card(view);
-element("h3",g.a,c);
-element("p",Math.round(g.v/g.t*100)+" / 100",c);
-bar(g.v,g.t,c);
-});
-}
-
-if(tab==="Erfolge"){
-element("h2","ACHIEVEMENTS",view);
-state.goals.forEach(g=>{
-const c=card(view);
-element("h3",g.n,c);
-[0.1,0.25,0.5,1].forEach((m,i)=>{
-element("p",
-(g.v/g.t>=m?"🏆 ":"🔒 ")+
-["Bronze","Silber","Gold","Platin"][i]+
-" · "+m*100+" %",c);
-});
-});
-}
-
-if(tab==="Chronik"){
-element("h2","DEINE CHRONIK",view);
-if(!state.logs.length){
-element("p","Deine Geschichte beginnt jetzt.",view);
-}
-state.logs.forEach(l=>{
-const c=card(view);
-element("strong",l.text,c);
-element("p",l.date,c);
-});
-}
-}
-render();
-</script>
-
-<style>
-#hunter {
-  position:absolute;
-  right:12px;
-  top:8px;
-  width:86px;
-  height:126px;
-  pointer-events:none;
-}
-#hunter svg {
-  width:100%;
-  height:100%;
-  animation:hunterIdle 2s ease-in-out infinite;
-  filter:drop-shadow(0 0 8px #7954ff66);
-}
-@keyframes hunterIdle {
-  0%,100% {transform:translateY(0)}
-  50% {transform:translateY(-5px)}
-}
-@keyframes hunterBlink {
-  0%,44%,48%,100% {opacity:1}
-  46% {opacity:0}
-}
-#hunter .eyes {
-  animation:hunterBlink 5s infinite;
-}
-#hunter.celebrate svg {
-  animation:hunterJump .5s ease 3;
-}
-@keyframes hunterJump {
-  0%,100% {transform:translateY(0)}
-  50% {transform:translateY(-22px)}
-}
-#hunter.power svg {
-  filter:drop-shadow(0 0 15px #b477ff)
-  drop-shadow(0 0 20px #724aff);
-}
-@media(prefers-reduced-motion:reduce){
-  #hunter svg,#hunter .eyes {
-    animation:none!important;
-  }
-}
-</style>
-
-<script>
-(function(){
-const header=document.querySelector("main");
-header.style.position="relative";
-
-const hunter=document.createElement("div");
-hunter.id="hunter";
-hunter.setAttribute("aria-hidden","true");
-
-hunter.innerHTML=`
-<svg viewBox="0 0 32 48"
-xmlns="http://www.w3.org/2000/svg"
-shape-rendering="crispEdges">
-
-<!-- Schatten -->
-<ellipse cx="16" cy="46" rx="10" ry="2"
-fill="#7954ff" opacity=".3"/>
-
-<!-- Beine -->
-<path fill="#10111d"
-d="M9 31H23V39H21V44H16V35H15V44H10V39H9Z"/>
-
-<!-- Boots -->
-<path fill="#30334a"
-d="M9 42H15V46H7V44H9Z
-M17 42H22V44H24V46H17Z"/>
-
-<!-- Hoodie -->
-<path fill="#202235"
-d="M10 20H22V23H25V33H21V36H11V33H7V23H10Z"/>
-<path fill="#393c53"
-d="M11 20H21V24H19V26H13V24H11Z"/>
-<path fill="#10111d"
-d="M8 24H10V33H8Z
-M22 24H24V33H22Z"/>
-
-<!-- Hände -->
-<path fill="#e8bfa5"
-d="M7 33H10V36H7Z
-M22 33H25V36H22Z"/>
-
-<!-- Hoodie Details -->
-<path stroke="#a9a6bd" stroke-width="1"
-d="M14 25V30M18 25V30"/>
-<path fill="#151624"
-d="M12 31H20V34H12Z"/>
-
-<!-- Hals -->
-<path fill="#c99680"
-d="M13 17H19V22H13Z"/>
-
-<!-- Gesicht -->
-<path fill="#efcbb1"
-d="M9 7H23V17H21V20H11V17H9Z"/>
-<path fill="#d6a48d"
-d="M9 14H11V18H9Z
-M21 16H23V18H21Z"/>
-
-<!-- Weiße messy Haare -->
-<path fill="#929bb8"
-d="M7 5H9V2H13V1H20V3H24V5H26V12H23V10H8V14H6V7H7Z"/>
-<path fill="#f3f5ff"
-d="M8 4H11V2H15V0H18V2H22V4H25V9H22V7H19V11H16V7H13V10H10V12H7V6H8Z"/>
-<path fill="#c9d0e5"
-d="M9 6H12V8H9Z
-M18 3H22V5H18Z"/>
-
-<!-- Grüne Augen -->
-<g class="eyes">
-<rect x="11" y="13" width="3" height="3"
-fill="#49d98b"/>
-<rect x="18" y="13" width="3" height="3"
-fill="#49d98b"/>
-<rect x="12" y="13" width="1" height="2"
-fill="#174b35"/>
-<rect x="19" y="13" width="1" height="2"
-fill="#174b35"/>
-</g>
-
-<!-- Runde Brille -->
-<g fill="none" stroke="#171923"
-stroke-width="1">
-<circle cx="12.5" cy="14" r="3"/>
-<circle cx="19.5" cy="14" r="3"/>
-<path d="M15.5 14H16.5M7 13H9M23 13H25"/>
-</g>
-
-<!-- Mund -->
-<rect x="15" y="18" width="3" height="1"
-fill="#a66e68"/>
-
-</svg>`;
-
-header.appendChild(hunter);
-
-let lastXP=null;
-let lastLevel=null;
-
-function updateHunter(){
-const xpText=document.getElementById("xptext");
-const levelText=document.getElementById("level");
-
-if(!xpText||!levelText)return;
-
-const xp=parseInt(xpText.textContent)||0;
-const level=parseInt(levelText.textContent)||1;
-
-if(lastXP!==null&&xp>lastXP){
-hunter.classList.remove("celebrate");
-void hunter.offsetWidth;
-hunter.classList.add("celebrate");
-setTimeout(()=>{
-hunter.classList.remove("celebrate");
-},1600);
-}
-
-if(lastLevel!==null&&level>lastLevel){
-hunter.classList.add("power");
-setTimeout(()=>{
-hunter.classList.remove("power");
-},3000);
-}
-
-lastXP=xp;
-lastLevel=level;
-}
-
-updateHunter();
-
-new MutationObserver(updateHunter).observe(
-document.getElementById("xptext"),
-{childList:true,characterData:true,subtree:true}
-);
-})();
-</script>
-
-
-<style>
-.pf-ren-card{
-position:relative;
+.hero{
+grid-column:1/-1;
+display:grid;
+grid-template-columns:minmax(0,1fr) 175px;
+min-height:225px;
+background:radial-gradient(ellipse at 85% 50%,#30214d,transparent 57%),#181a2a;
 overflow:hidden;
 }
-.pf-ren-card>.row{
-min-height:145px;
-padding-right:115px;
-gap:12px;
-justify-content:flex-start;
-flex-wrap:wrap;
+.hero-info{
+display:flex;
+flex-direction:column;
+justify-content:center;
+gap:13px;
 }
-#renHunter{
-position:absolute;
-right:5px;
-top:0;
-width:118px;
-height:160px;
-pointer-events:none;
+.hero-name{font-size:32px;font-weight:800}
+.eyebrow{
+font-size:11px;
+letter-spacing:2px;
+color:#bd9ffb;
+font-weight:700;
+}
+.rank{
+display:inline-grid;
+place-items:center;
+min-width:48px;
+height:48px;
+border:1px solid #6c5398;
+border-radius:10px;
+background:#2c2240;
+font-size:28px;
+font-weight:850;
+color:#d4b8ff;
+}
+.level-line{
+display:flex;
+align-items:center;
+gap:22px;
+}
+.level-line strong{
+font-size:26px;
+color:#d5c4ff;
+}
+.bar{
+height:9px;
+background:#0b0d17;
+border:1px solid #2a2a3d;
+border-radius:20px;
+overflow:hidden;
+}
+.bar span{
+display:block;
+height:100%;
+border-radius:inherit;
+background:linear-gradient(90deg,#6450d3,#bc92ff);
+transition:width .45s ease;
+}
+.bar-label{
+display:flex;
+justify-content:space-between;
+gap:5px;
+font-size:12px;
+color:var(--muted);
+margin-top:7px;
+}
+.avatar{
+display:grid;
+place-items:center;
+position:relative;
+min-height:185px;
 --coat:#242633;
 --armor:#505367;
 --accent:#a98aff;
 }
-#renHunter svg{
+.avatar svg{
 width:100%;
-height:100%;
+height:195px;
+max-width:145px;
 overflow:visible;
-animation:renIdle 2.8s ease-in-out infinite;
+animation:idle 2.8s ease-in-out infinite;
+filter:drop-shadow(0 5px 8px #0008);
 }
-#renHunter[data-rank="D"]{--coat:#35302c}
-#renHunter[data-rank="C"]{--coat:#2c3546}
-#renHunter[data-rank="B"]{--coat:#171b2c;--armor:#69758d}
-#renHunter[data-rank="A"]{--coat:#211735;--armor:#8d75c1}
-#renHunter[data-rank="S"]{--coat:#100b20;--armor:#ac8bff}
-#renHunter .ren-eyes{
-animation:renBlink 5s infinite;
+.avatar[data-rank=D]{--coat:#35302c}
+.avatar[data-rank=C]{--coat:#2c3546}
+.avatar[data-rank=B]{--coat:#171b2c;--armor:#69758d}
+.avatar[data-rank=A]{--coat:#211735;--armor:#8d75c1}
+.avatar[data-rank=S]{--coat:#100b20;--armor:#ac8bff}
+.avatar[data-rank=A] svg,
+.avatar[data-rank=S] svg{
+filter:drop-shadow(0 0 10px #985aff);
 }
-#renHunter .ren-aura{
-opacity:0;
-animation:renAura 2s infinite alternate;
+.avatar.celebrate svg{
+animation:jump .45s ease 3;
 }
-#renHunter[data-rank="A"] .ren-aura{
-opacity:.55;
+.avatar.power svg{
+filter:drop-shadow(0 0 20px #b279ff);
 }
-#renHunter[data-rank="S"] .ren-aura{
-opacity:1;
+.eyes{animation:blink 5s infinite}
+.aura{
+animation:aura 1.8s infinite alternate;
+transform-origin:center;
 }
-#renHunter.jump svg{
-animation:renJump .5s ease 3;
-}
-#renHunter.power svg{
-filter:drop-shadow(0 0 12px #9254ff);
-}
-#renHunter .ren-gear{
-display:none;
-}
-@keyframes renIdle{
-0%,100%{transform:translateY(0)}
-50%{transform:translateY(-4px)}
-}
-@keyframes renBlink{
+@keyframes idle{50%{transform:translateY(-5px)}}
+@keyframes blink{
 0%,45%,49%,100%{opacity:1}
 47%{opacity:0}
 }
-@keyframes renJump{
-0%,100%{transform:translateY(0)}
-50%{transform:translateY(-14px)}
+@keyframes jump{50%{transform:translateY(-20px)}}
+@keyframes aura{
+from{opacity:.3}
+to{opacity:.8}
 }
-@keyframes renAura{
-from{transform:scale(.97)}
-to{transform:scale(1.04)}
+.sectionhead{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+margin-bottom:14px;
 }
-@media(max-width:350px){
-#renHunter{width:95px}
-.pf-ren-card>.row{padding-right:90px}
+.sectionhead h2{font-size:18px}
+.summary{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:10px;
+margin-top:15px;
+}
+.stat{
+background:#10121f;
+border:1px solid var(--line);
+padding:13px;
+border-radius:10px;
+}
+.stat strong{
+display:block;
+font-size:23px;
+color:#d8c8ff;
+}
+.row{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+}
+.goal-grid{
+grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.goal{
+display:flex;
+flex-direction:column;
+gap:12px;
+}
+.goal-value{
+font-size:27px;
+font-weight:750;
+color:#e8e1ff;
+}
+.goal-value small{
+font-size:13px;
+font-weight:500;
+}
+.goal-actions{
+display:grid;
+grid-template-columns:minmax(60px,1fr) 1.2fr auto;
+gap:7px;
+}
+.btn{
+border:1px solid #41405b;
+border-radius:9px;
+background:#24263b;
+padding:10px 13px;
+font-weight:650;
+font-size:13px;
+}
+.btn:hover{border-color:var(--purple)}
+.btn.primary{
+background:#7854ca;
+border-color:#9672ef;
+}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.danger{background:#3a2333;color:#ffb1b7}
+.tabs{display:flex;gap:7px;flex-wrap:wrap}
+.tabs button{
+border:1px solid var(--line);
+background:#151725;
+border-radius:8px;
+padding:9px 16px;
+color:var(--muted);
+}
+.tabs button.active{
+background:#302347;
+color:#e2d4ff;
+border-color:#6f50a2;
+}
+.task{
+padding:12px 0;
+display:flex;
+align-items:center;
+gap:11px;
+border-bottom:1px solid var(--line);
+}
+.task:last-child{border-bottom:0}
+.check{
+flex:0 0 34px;
+height:34px;
+border:1px solid #4d4365;
+border-radius:9px;
+background:#211b32;
+font-size:18px;
+color:#c6a9ff;
+}
+.check.done{
+background:#1b382e;
+color:var(--green);
+}
+.task-text{flex:1;overflow-wrap:anywhere}
+.task-text.done{
+text-decoration:line-through;
+color:var(--muted);
+}
+.xp{color:#bfa5ff;font-size:12px}
+.pill{
+border:1px solid var(--line);
+border-radius:20px;
+font-size:11px;
+padding:4px 10px;
+color:var(--muted);
+}
+.pill.ok{color:var(--green)}
+.inventory-grid,.achieve-grid{
+grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.outfit{text-align:center}
+.outfit .avatar svg{height:165px}
+.outfit.locked .avatar{
+filter:grayscale(.7);
+opacity:.5;
+}
+.achievement.unlocked{
+border-color:#725938;
+}
+.achievement .medal{
+font-size:30px;
+color:#d9b477;
+}
+.attributes{
+grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.cal-head{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:16px;
+}
+.cal-grid{
+display:grid;
+grid-template-columns:repeat(7,minmax(0,1fr));
+gap:5px;
+}
+.day{
+min-height:46px;
+background:#10121e;
+border:1px solid var(--line);
+border-radius:7px;
+font-size:13px;
+}
+.day.has{background:#302347}
+.day.selected{outline:2px solid var(--purple)}
+.day.blank{visibility:hidden}
+.weekday{
+font-size:11px;
+color:var(--muted);
+text-align:center;
+}
+.log{
+border-bottom:1px solid var(--line);
+padding:11px 0;
+}
+.empty{color:var(--muted);padding:17px 0}
+.dialog{
+width:min(440px,calc(100% - 24px));
+border:1px solid #5b497b;
+border-radius:15px;
+background:#191a2a;
+color:#f1f0fa;
+padding:22px;
+}
+.dialog::backdrop{background:#05060bc9}
+.form-grid{display:grid;gap:12px;margin-top:12px}
+.form-grid label{
+font-size:12px;
+color:var(--muted);
+display:grid;
+gap:5px;
+}
+.dialog-footer{
+display:flex;
+justify-content:flex-end;
+gap:8px;
+margin-top:16px;
+}
+.toast{
+position:fixed;
+bottom:25px;
+left:50%;
+transform:translateX(-50%);
+z-index:5;
+padding:12px 18px;
+background:#2d2447;
+border:1px solid #8e6bd0;
+border-radius:10px;
+text-align:center;
+max-width:90%;
+font-weight:650;
+}
+.toast[hidden]{display:none}
+.settings-grid{grid-template-columns:1fr 1fr}
+.settings-grid .card{display:grid;gap:13px}
+.mobile-brand{display:none}
+@media(max-width:850px){
+.shell{grid-template-columns:165px minmax(0,1fr)}
+main{padding:22px 18px 70px}
+.dashboard{grid-template-columns:1fr}
+.hero{grid-column:auto}
+.inventory-grid,.achieve-grid{
+grid-template-columns:repeat(2,minmax(0,1fr))
+}
+}
+@media(max-width:600px){
+.shell{display:block}
+.sidebar{
+height:auto;
+position:fixed;
+bottom:0;
+top:auto;
+left:0;
+right:0;
+z-index:4;
+background:#10121ff5;
+padding:6px 6px calc(7px + env(safe-area-inset-bottom));
+border-top:1px solid var(--line);
+border-right:0;
+}
+.sidebar .brand,.sidefoot{display:none}
+.nav{display:flex;justify-content:space-around;gap:1px}
+.nav button{
+padding:9px 3px;
+font-size:10px;
+flex:1;
+text-align:center;
+}
+.nav button.active{
+box-shadow:inset 0 2px var(--purple)
+}
+main{padding:20px 12px 100px}
+.mobile-brand{
+display:block;
+font-size:11px;
+letter-spacing:2px;
+color:var(--purple);
+}
+.topbar h1{font-size:25px}
+.hero{
+grid-template-columns:minmax(0,1fr) 108px;
+min-height:206px;
+}
+.hero-name{font-size:25px}
+.hero .avatar svg{height:165px}
+.hero .avatar{min-height:165px}
+.card{padding:15px}
+.goal-grid,.settings-grid{grid-template-columns:1fr}
+.inventory-grid,.achieve-grid,.attributes{
+grid-template-columns:1fr 1fr;
+}
+.outfit .avatar svg{height:140px}
+.summary{gap:6px}
+.stat{padding:8px}
+.stat strong{font-size:19px}
+.day{min-height:35px}
+.toast{bottom:83px}
+.tabs button{padding:9px 12px}
+.goal-actions{
+grid-template-columns:80px minmax(0,1fr) auto
+}
 }
 @media(prefers-reduced-motion:reduce){
-#renHunter *{animation:none!important}
+*,*::before,*::after{
+animation:none!important;
+transition:none!important;
+}
 }
 </style>
+</head>
+<body>
+
+<div class="shell">
+<aside class="sidebar">
+<div class="brand">
+PROJECT F
+<small>PERSONAL LEVELING</small>
+</div>
+<nav class="nav" id="nav"></nav>
+<div class="sidefoot">
+Saison 2027<br>
+Version 2.0
+</div>
+</aside>
+
+<main>
+<header class="topbar">
+<div>
+<div class="mobile-brand">PROJECT F</div>
+<h1 id="page-title"></h1>
+</div>
+<small id="date-label"></small>
+</header>
+<div id="view"></div>
+</main>
+</div>
+
+<dialog class="dialog" id="dialog"></dialog>
+<div class="toast" id="toast" hidden></div>
 
 <script>
-(function(){
-const levelEl=document.getElementById("level");
-const rankEl=document.getElementById("rank");
-const xpEl=document.getElementById("xptext");
+"use strict";
 
-if(!levelEl||!rankEl||!xpEl)return;
+const KEY="project-f";
+const ranks=["E","D","C","B","A","S"];
+const rankLevels=[1,15,30,50,75,100];
+const outfits=[
+"Abgetragene Kleidung",
+"Lederausrüstung",
+"Leichte Kampfrüstung",
+"Dunkler Schwertkämpfer",
+"Elite-Hunter",
+"Schattenlegende"
+];
 
-const card=levelEl.closest(".card");
-if(!card)return;
+const initialGoals=[
+{id:"money",n:"Vermögensaufbau",t:10000,v:0,u:"€",a:"Finanzen",step:100,type:"main"},
+{id:"gym",n:"Gym",t:250,v:0,u:"Einheiten",a:"Stärke",step:1,type:"main"},
+{id:"books",n:"Bücher lesen",t:20,v:0,u:"Bücher",a:"Wissen",step:1,type:"main"},
+{id:"smoke",n:"Rauchfreie Tage",t:365,v:0,u:"Tage",a:"Disziplin",step:1,type:"main"},
+{id:"reflection",n:"Emotionale Entwicklung",t:52,v:0,u:"Reflexionen",a:"Reife",step:1,type:"main"}
+];
 
-document.getElementById("hunter")?.remove();
-document.getElementById("renHunter")?.remove();
+const taskDefaults=[
+{id:"d-read",n:"Ein paar Seiten lesen",type:"daily",xp:4},
+{id:"d-pause",n:"Bewusst Zeit für mich nehmen",type:"daily",xp:4},
+{id:"d-plan",n:"Den Tag bewusst planen",type:"daily",xp:4},
+{id:"w-reflect",n:"Meine Woche reflektieren",type:"weekly",xp:20},
+{id:"w-money",n:"Finanzen überprüfen",type:"weekly",xp:15},
+{id:"w-rest",n:"Erholung bewusst einplanen",type:"weekly",xp:15}
+];
 
-card.classList.add("pf-ren-card");
+const $=id=>document.getElementById(id);
+const num=v=>Number.isFinite(Number(v))?Number(v):0;
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const fmt=n=>num(n).toLocaleString("de-DE",{maximumFractionDigits:2});
+const copy=x=>JSON.parse(JSON.stringify(x));
+const uid=()=>Date.now()+"-"+Math.random().toString(36).slice(2);
 
-const ren=document.createElement("div");
-ren.id="renHunter";
-ren.setAttribute("aria-label","Ren - Hunter Avatar");
+function dateKey(d=new Date()){
+return d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+}
 
-ren.innerHTML=`
+function weekKey(d=new Date()){
+const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+x.setDate(x.getDate()-((x.getDay()+6)%7));
+return dateKey(x);
+}
+
+function parseLogDate(v){
+if(typeof v!=="string")return "";
+if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);
+const m=v.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):"";
+}
+
+function normalize(source){
+const x=source&&typeof source==="object"?copy(source):{};
+
+if(!Array.isArray(x.goals))
+x.goals=copy(initialGoals);
+
+x.goals=x.goals.filter(g=>g&&typeof g.n==="string"&&num(g.t)>0).map((g,i)=>({
+...g,
+id:String(g.id||initialGoals.find(a=>a.n===g.n)?.id||
+(g.n==="Rauchfrei"?"smoke":"legacy-"+i)),
+t:Math.max(.01,num(g.t)),
+v:clamp(num(g.v),0,num(g.t)),
+u:String(g.u||""),
+a:String(g.a||"Disziplin"),
+step:Math.max(.01,num(g.step)||1),
+type:g.type==="side"?"side":"main"
+}));
+
+if(!Array.isArray(x.logs))x.logs=[];
+x.logs=x.logs.filter(l=>l&&typeof l==="object").map(l=>({
+...l,text:String(l.text||l.n||"Aktivität"),
+day:l.day||parseLogDate(l.date)
+}));
+
+if(!Array.isArray(x.fat))x.fat=[];
+if(!Array.isArray(x.tasks))x.tasks=copy(taskDefaults);
+x.tasks=x.tasks.filter(t=>t&&typeof t.n==="string"&&["daily","weekly"].includes(t.type)).map(t=>({
+...t,id:String(t.id||uid()),xp:clamp(num(t.xp)||4,1,100)
+}));
+if(!x.done||typeof x.done!=="object"||Array.isArray(x.done))x.done={};
+x.profile={
+name:"Felix",
+title:"",
+outfit:"auto",
+...(x.profile||{})
+};
+x.profile.name=String(x.profile.name||"Felix").slice(0,30);
+return x;
+}
+
+let state;
+try{
+state=normalize(JSON.parse(localStorage.getItem(KEY)||"null"));
+}catch(e){
+state=normalize(null);
+}
+
+let page="dashboard";
+let questTab="main";
+let selectedDate=dateKey();
+let month=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let toastTimer;
+let celebrateTimer;
+let celebration="";
+
+function save(){
+try{
+localStorage.setItem(KEY,JSON.stringify(state));
+}catch(e){
+notify("Speicherung fehlgeschlagen. Bitte Backup exportieren.");
+}
+}
+
+function notify(msg){
+const t=$("toast");
+t.textContent=msg;
+t.hidden=false;
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>t.hidden=true,3200);
+}
+
+function log(text,kind="quest"){
+state.logs.unshift({
+id:uid(),text,kind,
+day:dateKey(),
+date:new Date().toISOString()
+});
+}
+
+function points(){
+return Math.floor(
+state.goals.reduce((s,g)=>s+g.v/g.t*(g.type==="main"?1980:300),0)
++Object.values(state.done).reduce((s,v)=>s+Math.max(0,num(v?.xp)),0)
+);
+}
+
+function lvl(p=points()){
+return Math.min(100,1+Math.floor(p/100));
+}
+
+function tier(l=lvl()){
+return rankLevels.reduce((a,b,i)=>l>=b?i:a,0);
+}
+
+function rank(){return ranks[tier()]}
+
+function period(t){
+return t.type==="daily"?dateKey():weekKey();
+}
+
+function taskKey(t){
+return t.id+"@"+period(t);
+}
+
+function done(t){
+return Boolean(state.done[taskKey(t)]);
+}
+
+function totalProgress(){
+const g=state.goals.filter(g=>g.type==="main");
+return g.length?Math.round(g.reduce((a,g)=>a+g.v/g.t,0)/g.length*100):0;
+}
+
+function change(action,msg){
+const prev=points();
+const old=lvl(prev);
+const oldRank=tier(old);
+
+action();
+save();
+
+const now=points();
+const newLevel=lvl(now);
+const newTier=tier(newLevel);
+
+if(now>prev){
+celebration=newLevel>old?"power":"celebrate";
+clearTimeout(celebrateTimer);
+celebrateTimer=setTimeout(()=>{
+celebration="";
+document.querySelectorAll(".avatar").forEach(a=>
+a.classList.remove("celebrate","power"));
+},2500);
+}
+
+render();
+
+if(newTier>oldRank){
+notify("RANGAUFSTIEG! "+ranks[newTier]+" · "+outfits[newTier]);
+}else if(newLevel>old){
+notify("LEVEL UP! Level "+newLevel);
+}else if(msg){
+notify(msg);
+}
+}
+
+function el(tag,cl,content,parent){
+const x=document.createElement(tag);
+if(cl)x.className=cl;
+if(content!==undefined&&content!==null)x.textContent=content;
+if(parent)parent.append(x);
+return x;
+}
+
+function btn(label,fn,parent,cl="btn"){
+const b=el("button",cl,label,parent);
+b.type="button";
+b.onclick=fn;
+return b;
+}
+
+function block(parent,cl="card"){
+return el("section",cl,null,parent);
+}
+
+function heading(parent,title,action){
+const r=el("div","sectionhead",null,parent);
+el("h2","",title,r);
+if(action)action(r);
+return r;
+}
+
+function bar(parent,value,max=100){
+const outer=el("div","bar",null,parent);
+outer.setAttribute("role","progressbar");
+outer.setAttribute("aria-valuemin","0");
+outer.setAttribute("aria-valuemax","100");
+outer.setAttribute("aria-valuenow",String(Math.round(clamp(value/max*100,0,100))));
+const b=el("span","",null,outer);
+b.style.width=clamp(value/max*100,0,100)+"%";
+}
+
+function badge(parent,text,cl=""){
+return el("span","pill "+cl,text,parent);
+}
+
+function achieved(){
+const val=id=>state.goals.find(x=>x.id===id)?.v||0;
+return [
+{n:"Awakening",d:"Erste XP sammeln",ok:points()>0},
+{n:"First Fortune",d:"1.000 € Sparfortschritt",ok:val("money")>=1000},
+{n:"Iron Will",d:"10 Gym-Einheiten",ok:val("gym")>=10},
+{n:"Scholar",d:"Ein Buch abgeschlossen",ok:val("books")>=1},
+{n:"Freedom",d:"7 rauchfreie Tage",ok:val("smoke")>=7},
+{n:"Clarity",d:"10 Reflexionen",ok:val("reflection")>=10},
+{n:"Quest Master",d:"Eine Quest abschließen",ok:state.goals.some(g=>g.v>=g.t)},
+{n:"Routine Keeper",d:"10 Daily/Weekly-Abschlüsse",ok:Object.keys(state.done).length>=10},
+{n:"Veteran",d:"Rang B erreichen",ok:tier()>=3},
+{n:"Shadow Legend",d:"Rang S erreichen",ok:tier()>=5}
+];
+}
+
+/* REN - PIXEL CHARACTER */
+
+function avatar(parent,r=rank(),animate=false){
+const t=ranks.indexOf(r);
+const a=el("div","avatar"+(animate&&celebration?" "+celebration:""),null,parent);
+a.dataset.rank=r;
+
+a.innerHTML=`
 <svg viewBox="0 0 72 112"
 xmlns="http://www.w3.org/2000/svg"
 shape-rendering="crispEdges">
 
-<g class="ren-aura">
-<path fill="#5021a8" opacity=".3"
-d="M12 85V42H18V22H24V9H47V20H54V40H62V83H55V100H17V85Z"/>
-<path fill="#a970ff" opacity=".6"
-d="M9 63H12V39H15V70H12V85H9Z
-M58 31H61V55H64V80H61V93H58V72H61V58H58Z"/>
-<rect fill="#d2aaff" x="11" y="51" width="2" height="4"/>
-<rect fill="#ba82ff" x="61" y="24" width="2" height="3"/>
-<rect fill="#ba82ff" x="16" y="13" width="2" height="3"/>
-</g>
+${t>=4?`
+<g class="aura" fill="#8951fd">
+<path opacity=".36" d="M12 85V42H18V22H24V9H47V20H54V40H62V83H55V100H17V85Z"/>
+<path d="M9 63H12V39H15V70H12V85H9Z M58 31H61V55H64V80H61V93H58V72H61V58H58Z"/>
+<rect x="11" y="51" width="2" height="4"/>
+<rect x="61" y="24" width="2" height="3"/>
+</g>`:""}
 
-<ellipse cx="36" cy="106" rx="23" ry="3"
-fill="#8462dc" opacity=".25"/>
+<ellipse cx="36" cy="106" rx="23" ry="3" fill="#8462dc" opacity=".25"/>
 
-<!-- Schwert ab Rang B -->
-<g class="ren-gear" data-min="3">
-<path fill="#090a12"
-d="M55 39H59V69H62V98H58V101H54V70H52V43H55Z"/>
-<path fill="var(--armor)"
-d="M56 42H58V69H60V96H56Z"/>
+${t>=3?`
+<path fill="#090a12" d="M55 39H59V69H62V98H58V101H54V70H52V43H55Z"/>
+<path fill="var(--armor)" d="M56 42H58V69H60V96H56Z"/>
 <rect x="51" y="42" width="10" height="3" fill="#34384a"/>
+`:""}
+
+<path fill="#10111a" d="M22 35H29V31H44V35H51V40H55V63H51V76H56V97H49V92H46V96H40V79H30V96H24V91H15V75H19V64H15V43H18V39H22Z"/>
+<path fill="var(--coat)" d="M23 36H47V40H51V63H47V76H51V93H45V89H41V73H30V74H27V91H22V87H19V76H23V61H20V42H23Z"/>
+<path fill="#444653" d="M23 39H28V48H26V68H23Z M43 40H47V63H44V70H41V50H43Z"/>
+<path fill="#11131e" d="M25 67H46V84H43V100H35V79H33V100H25V84H23V71H25Z"/>
+<path fill="#343746" d="M26 70H32V83H29V96H26Z M37 70H44V84H41V96H37Z"/>
+<path fill="#090a11" d="M24 96H33V105H20V102H24Z M37 96H45V102H50V105H37Z"/>
+<path fill="#4a4b59" d="M24 97H31V100H24Z M39 97H45V100H39Z"/>
+<path fill="#151721" d="M28 34H43V42H47V63H44V70H27V63H24V42H28Z"/>
+<path fill="#343644" d="M28 38H34V46H37V38H43V55H40V63H30V55H28Z"/>
+<path fill="#242634" d="M31 49H40V53H31Z M29 56H42V60H29Z"/>
+
+${t===0?`
+<path fill="#11121b" d="M21 77H24V83H21Z M47 80H50V87H47Z M29 57H34V59H29Z"/>
+<path fill="#5b5151" d="M23 65H28V67H23Z M41 54H45V56H41Z"/>
+`:""}
+
+<path fill="#171924" d="M16 42H23V54H21V66H15V60H13V48H16Z M48 42H55V47H57V60H54V66H48V53H46V45H48Z"/>
+<path fill="#484958" d="M17 44H20V56H17Z M50 44H53V56H50Z"/>
+<path fill="#d7a88e" d="M15 64H21V72H17V70H14V66H15Z M49 64H55V70H52V73H48V66H49Z"/>
+
+${t>=1?`
+<path fill="var(--armor)" d="M14 56H21V65H14Z M49 56H56V65H49Z"/>
+<path fill="#252532" d="M14 59H21V61H14Z M49 59H56V61H49Z"/>
+`:""}
+
+${t>=2?`
+<path fill="var(--armor)" d="M25 41H31V44H40V41H46V54H42V62H29V54H25Z"/>
+<path fill="#202333" d="M28 46H43V53H39V59H32V53H28Z"/>
+<path fill="#8a8ca1" d="M27 42H31V44H27Z M40 42H44V44H40Z"/>
+`:""}
+
+${t>=4?`
+<path fill="var(--armor)" d="M17 38H26V45H20V49H14V43H17Z M45 38H54V43H57V49H51V45H45Z"/>
+<path fill="var(--accent)" d="M32 46H39V49H37V54H34V49H32Z"/>
+`:""}
+
+${t>=5?`
+<path fill="#a66aff" d="M22 67H24V87H22Z M47 67H49V87H47Z M29 57H31V62H29Z M40 57H42V62H40Z"/>
+<rect x="56" y="49" width="1" height="43" fill="#c9a7ff"/>
+`:""}
+
+<path fill="#b27c6d" d="M30 27H41V37H30Z"/>
+<path fill="#11121c" d="M22 11H47V16H50V27H45V33H40V36H31V33H25V27H21V17H22Z"/>
+<path fill="#edc6ae" d="M25 13H46V24H44V29H40V33H31V30H27V25H25Z"/>
+<path fill="#cc9984" d="M25 23H28V28H31V31H29V28H26Z M42 25H45V29H42V32H39V30H42Z"/>
+<path fill="#8b94ac" d="M21 8H24V4H30V2H39V4H45V7H51V13H53V19H48V16H45V21H41V15H36V19H32V15H28V21H23V25H20V17H18V12H21Z"/>
+<path fill="#f3f5ff" d="M22 7H27V4H33V1H39V4H45V7H49V12H46V10H41V15H37V10H34V16H30V11H27V17H23V20H21V12H22Z"/>
+<path fill="#c6cede" d="M26 7H31V9H26Z M37 5H42V7H37Z M43 11H47V13H43Z M23 15H25V20H23Z"/>
+
+<g class="eyes">
+<path fill="#303041" d="M27 20H33V21H27Z M39 20H45V21H39Z"/>
+<path fill="#e7f2e9" d="M27 22H33V25H27Z M39 22H45V25H39Z"/>
+<path fill="#36ce88" d="M29 22H32V25H29Z M40 22H43V25H40Z"/>
+<path fill="#143a29" d="M30 22H31V24H30Z M41 22H42V24H41Z"/>
 </g>
 
-<!-- Mantel und Silhouette -->
-<path fill="#10111a"
-d="M22 35H29V31H44V35H51V40H55V63H51V76H56V97H49V92H46V96H40V79H30V96H24V91H15V75H19V64H15V43H18V39H22Z"/>
-
-<path fill="var(--coat)"
-d="M23 36H47V40H51V63H47V76H51V93H45V89H41V73H30V74H27V91H22V87H19V76H23V61H20V42H23Z"/>
-
-<path fill="#444653"
-d="M23 39H28V48H26V68H23Z
-M43 40H47V63H44V70H41V50H43Z"/>
-
-<!-- Hose -->
-<path fill="#11131e"
-d="M25 67H46V84H43V100H35V79H33V100H25V84H23V71H25Z"/>
-<path fill="#343746"
-d="M26 70H32V83H29V96H26Z
-M37 70H44V84H41V96H37Z"/>
-
-<!-- Stiefel -->
-<path fill="#090a11"
-d="M24 96H33V105H20V102H24Z
-M37 96H45V102H50V105H37Z"/>
-<path fill="#4a4b59"
-d="M24 97H31V100H24Z
-M39 97H45V100H39Z"/>
-
-<!-- Oberkörper -->
-<path fill="#151721"
-d="M28 34H43V42H47V63H44V70H27V63H24V42H28Z"/>
-<path fill="#343644"
-d="M28 38H34V46H37V38H43V55H40V63H30V55H28Z"/>
-<path fill="#242634"
-d="M31 49H40V53H31Z
-M29 56H42V60H29Z"/>
-
-<!-- Zerrissene Kleidung -->
-<g class="ren-rags">
-<path fill="#11121b"
-d="M21 77H24V83H21Z
-M47 80H50V87H47Z
-M29 57H34V59H29Z"/>
-<path fill="#5b5151"
-d="M23 65H28V67H23Z
-M41 54H45V56H41Z"/>
-</g>
-
-<!-- Arme und Hände -->
-<path fill="#171924"
-d="M16 42H23V54H21V66H15V60H13V48H16Z
-M48 42H55V47H57V60H54V66H48V53H46V45H48Z"/>
-<path fill="#484958"
-d="M17 44H20V56H17Z
-M50 44H53V56H50Z"/>
-<path fill="#d7a88e"
-d="M15 64H21V72H17V70H14V66H15Z
-M49 64H55V70H52V73H48V66H49Z"/>
-
-<!-- Armschienen ab Rang D -->
-<g class="ren-gear" data-min="1">
-<path fill="var(--armor)"
-d="M14 56H21V65H14Z
-M49 56H56V65H49Z"/>
-<path fill="#252532"
-d="M14 59H21V61H14Z
-M49 59H56V61H49Z"/>
-</g>
-
-<!-- Brustpanzer ab Rang C -->
-<g class="ren-gear" data-min="2">
-<path fill="var(--armor)"
-d="M25 41H31V44H40V41H46V54H42V62H29V54H25Z"/>
-<path fill="#202333"
-d="M28 46H43V53H39V59H32V53H28Z"/>
-<path fill="#8a8ca1"
-d="M27 42H31V44H27Z
-M40 42H44V44H40Z"/>
-</g>
-
-<!-- Elite-Schulterplatten -->
-<g class="ren-gear" data-min="4">
-<path fill="var(--armor)"
-d="M17 38H26V45H20V49H14V43H17Z
-M45 38H54V43H57V49H51V45H45Z"/>
-<path fill="var(--accent)"
-d="M32 46H39V49H37V54H34V49H32Z"/>
-</g>
-
-<!-- S-Rang Details -->
-<g class="ren-gear" data-min="5">
-<path fill="#a66aff"
-d="M22 67H24V87H22Z
-M47 67H49V87H47Z
-M29 57H31V62H29Z
-M40 57H42V62H40Z"/>
-<rect x="56" y="49" width="1" height="43"
-fill="#c9a7ff"/>
-</g>
-
-<!-- Hals und Gesicht -->
-<path fill="#b27c6d"
-d="M30 27H41V37H30Z"/>
-<path fill="#11121c"
-d="M22 11H47V16H50V27H45V33H40V36H31V33H25V27H21V17H22Z"/>
-<path fill="#edc6ae"
-d="M25 13H46V24H44V29H40V33H31V30H27V25H25Z"/>
-<path fill="#cc9984"
-d="M25 23H28V28H31V31H29V28H26Z
-M42 25H45V29H42V32H39V30H42Z"/>
-
-<!-- Messy weiße Haare -->
-<path fill="#8b94ac"
-d="M21 8H24V4H30V2H39V4H45V7H51V13H53V19H48V16H45V21H41V15H36V19H32V15H28V21H23V25H20V17H18V12H21Z"/>
-<path fill="#f3f5ff"
-d="M22 7H27V4H33V1H39V4H45V7H49V12H46V10H41V15H37V10H34V16H30V11H27V17H23V20H21V12H22Z"/>
-<path fill="#c6cede"
-d="M26 7H31V9H26Z
-M37 5H42V7H37Z
-M43 11H47V13H43Z
-M23 15H25V20H23Z"/>
-
-<!-- Grüne Augen und Brauen -->
-<g class="ren-eyes">
-<path fill="#303041"
-d="M27 20H33V21H27Z
-M39 20H45V21H39Z"/>
-<path fill="#e7f2e9"
-d="M27 22H33V25H27Z
-M39 22H45V25H39Z"/>
-<path fill="#36ce88"
-d="M29 22H32V25H29Z
-M40 22H43V25H40Z"/>
-<path fill="#143a29"
-d="M30 22H31V24H30Z
-M41 22H42V24H41Z"/>
-</g>
-
-<!-- Runde Brille -->
 <g fill="none" stroke="#11131d" stroke-width="1">
 <circle cx="30" cy="23" r="4.3"/>
 <circle cx="42" cy="23" r="4.3"/>
 <path d="M34 22H38M23 21H26M46 21H49"/>
 </g>
 
-<!-- Selbstbewusstes Grinsen -->
-<path fill="#925e60"
-d="M34 29H40V28H42V30H39V31H34Z"/>
-
+<path fill="#925e60" d="M34 29H40V28H42V30H39V31H34Z"/>
 </svg>`;
 
-card.appendChild(ren);
-
-let lastLevel=null;
-let lastXP=null;
-let lastRank=null;
-let jumpTimer;
-let powerTimer;
-
-function updateRen(){
-const ranks=["E","D","C","B","A","S"];
-
-const currentRank=rankEl.textContent.trim();
-const rank=ranks.includes(currentRank)?currentRank:"E";
-const level=parseInt(levelEl.textContent)||1;
-const xp=parseInt(xpEl.textContent)||0;
-
-ren.dataset.rank=rank;
-
-const tier=ranks.indexOf(rank);
-
-ren.querySelectorAll(".ren-gear").forEach(g=>{
-g.style.display=tier>=Number(g.dataset.min)
-?"inline":"none";
-});
-
-ren.querySelector(".ren-rags").style.display=
-tier===0?"inline":"none";
-
-if(lastXP!==null&&xp>lastXP){
-clearTimeout(jumpTimer);
-ren.classList.remove("jump");
-void ren.offsetWidth;
-ren.classList.add("jump");
-
-jumpTimer=setTimeout(()=>{
-ren.classList.remove("jump");
-},1600);
+return a;
 }
 
-if(
-(lastLevel!==null&&level>lastLevel)||
-(lastRank!==null&&rank!==lastRank)
-){
-clearTimeout(powerTimer);
-ren.classList.add("power");
-powerTimer=setTimeout(()=>{
-ren.classList.remove("power");
-},2500);
+/* NAVIGATION */
+
+const pages=[
+["dashboard","⌂","Dashboard"],
+["quests","◇","Quests"],
+["stats","▥","Stats"],
+["inventory","◈","Inventar"],
+["achievements","♜","Erfolge"],
+["calendar","▦","Kalender"],
+["settings","⚙","Setup"]
+];
+
+function showPage(p){
+page=p;
+render();
+window.scrollTo(0,0);
 }
 
-lastXP=xp;
-lastLevel=level;
-lastRank=rank;
+function activeOutfit(){
+return ranks.includes(state.profile.outfit)&&
+ranks.indexOf(state.profile.outfit)<=tier()
+?state.profile.outfit:rank();
 }
 
-const observer=new MutationObserver(updateRen);
-[levelEl,rankEl,xpEl].forEach(el=>{
-observer.observe(el,{
-childList:true,
-characterData:true,
-subtree:true
-});
+/* CHARACTER PROFILE */
+
+function hero(parent){
+const c=block(parent,"card hero");
+const info=el("div","hero-info",null,c);
+
+el("div","eyebrow","HUNTER-PROFIL",info);
+el("div","hero-name",state.profile.name,info);
+
+const title=achieved().find(a=>
+a.n===state.profile.title&&a.ok)?.n||"Unbekannter Hunter";
+
+el("div","muted",title,info);
+
+const line=el("div","level-line",null,info);
+const l=el("div","",null,line);
+
+el("small","","LEVEL",l);
+el("strong",""," "+String(lvl()).padStart(2,"0"),l);
+el("span","rank",rank(),line);
+
+const xp=points();
+const max=lvl()===100;
+const wrap=el("div","",null,info);
+bar(wrap,max?100:xp%100);
+
+const text=el("div","bar-label",null,wrap);
+el("span","",fmt(xp)+" XP gesamt",text);
+el("span","",max?"MAX LEVEL":fmt(xp%100)+" / 100 XP",text);
+
+avatar(c,activeOutfit(),true);
+}
+
+/* DAILY AND WEEKLY QUESTS */
+
+function renderTask(parent,t){
+const r=el("div","task",null,parent);
+const is=done(t);
+
+const b=btn(is?"✓":"",()=>change(()=>{
+const k=taskKey(t);
+if(is){
+delete state.done[k];
+state.logs=state.logs.filter(l=>l.taskKey!==k);
+}else{
+state.done[k]={xp:t.xp,day:dateKey(),name:t.n};
+log(t.n+" · +"+t.xp+" XP","routine");
+state.logs[0].taskKey=k;
+}
+},is?"Abschluss rückgängig":"Quest abgeschlossen!"),
+r,"check"+(is?" done":""));
+
+b.setAttribute("aria-label",t.n);
+b.setAttribute("aria-pressed",String(is));
+
+el("div","task-text"+(is?" done":""),t.n,r);
+el("span","xp","+"+t.xp+" XP",r);
+
+btn("⋯",()=>editTask(t),r,"btn ghost");
+}
+
+/* DASHBOARD */
+
+function dashboard(v){
+const grid=el("div","grid dashboard",null,v);
+hero(grid);
+
+const progress=block(grid);
+
+heading(progress,"Deine Jahresziele",r=>
+btn("Alle Quests",()=>{
+questTab="main";
+showPage("quests");
+},r,"btn ghost"));
+
+state.goals.filter(g=>g.type==="main").forEach(g=>{
+const r=el("div","row",null,progress);
+r.style.marginTop="12px";
+el("span","",g.n,r);
+el("small","",fmt(g.v)+" / "+fmt(g.t)+" "+g.u,r);
+bar(progress,g.v,g.t);
 });
 
-updateRen();
-})();
+const s=el("div","summary",null,progress);
+
+[
+["Fortschritt",totalProgress()+"%"],
+["Quests",state.goals.filter(g=>g.v>=g.t).length+"/"+state.goals.length],
+["Erfolge",achieved().filter(a=>a.ok).length+"/"+achieved().length]
+].forEach(([n,x])=>{
+const st=el("div","stat",null,s);
+el("strong","",x,st);
+el("small","",n,st);
+});
+
+const daily=block(grid);
+heading(daily,"Heute",r=>
+badge(r,state.tasks.filter(t=>t.type==="daily"&&done(t)).length+
+" / "+state.tasks.filter(t=>t.type==="daily").length));
+
+state.tasks.filter(t=>t.type==="daily").forEach(t=>
+renderTask(daily,t));
+
+heading(daily,"Diese Woche");
+state.tasks.filter(t=>t.type==="weekly").forEach(t=>
+renderTask(daily,t));
+
+const recent=block(grid);
+heading(recent,"Letzte Aktivitäten");
+state.logs.slice(0,4).forEach(l=>renderLog(recent,l));
+if(!state.logs.length)
+el("p","empty","Noch keine Aktivitäten.",recent);
+
+const a=block(grid);
+heading(a,"Nächster Rang");
+
+if(tier()<5){
+el("div","goal-value",ranks[tier()+1]+"-Rang",a);
+el("p","muted","Level "+rankLevels[tier()+1]+" · "+outfits[tier()+1],a);
+bar(a,lvl()-rankLevels[tier()],rankLevels[tier()+1]-rankLevels[tier()]);
+}else{
+el("p","","Du hast Rang S erreicht.",a);
+}
+}
+
+/* MAIN AND SIDE QUESTS */
+
+function goalCard(parent,g){
+const c=block(parent,"card goal");
+
+const top=el("div","row",null,c);
+el("h3","",g.n,top);
+btn("⋯",()=>editGoal(g),top,"btn ghost");
+
+el("small","",g.a,c);
+
+const value=el("div","goal-value",fmt(g.v),c);
+el("small",""," / "+fmt(g.t)+" "+g.u,value);
+
+bar(c,g.v,g.t);
+
+const row=el("div","row",null,c);
+el("small","",Math.round(g.v/g.t*100)+" % abgeschlossen",row);
+
+badge(row,g.v>=g.t?"Abgeschlossen":"+"+
+fmt(g.type==="main"?1980:300)+" XP maximal",
+g.v>=g.t?"ok":"");
+
+const actions=el("div","goal-actions",null,c);
+const input=el("input","",null,actions);
+
+input.type="number";
+input.min=".01";
+input.step="any";
+input.value=g.step;
+input.setAttribute("aria-label",g.n);
+
+const plus=btn("+ Fortschritt",()=>{
+const n=num(input.value);
+if(n<=0||g.v>=g.t)return;
+
+change(()=>{
+const a=g.v;
+g.v=Math.min(g.t,Math.round((g.v+n)*100)/100);
+log(g.n+" · +"+fmt(g.v-a)+" "+g.u);
+},g.n+" aktualisiert");
+},actions,"btn primary");
+
+plus.disabled=g.v>=g.t;
+
+btn("±",()=>correctGoal(g),actions,"btn");
+}
+
+function questPage(v){
+const top=el("div","sectionhead",null,v);
+const tabs=el("div","tabs",null,top);
+
+[
+["main","Main"],
+["side","Side"],
+["daily","Daily"],
+["weekly","Weekly"]
+].forEach(([id,n])=>
+btn(n,()=>{
+questTab=id;
+render();
+},tabs,id===questTab?"active":""));
+
+btn("+ Quest",()=>
+["daily","weekly"].includes(questTab)
+?editTask(null,questTab)
+:editGoal(null,questTab),
+top,"btn primary");
+
+if(["main","side"].includes(questTab)){
+const grid=el("div","grid goal-grid",null,v);
+state.goals.filter(g=>g.type===questTab).forEach(g=>
+goalCard(grid,g));
+
+if(!grid.children.length)
+el("p","empty","Noch keine Quests in diesem Bereich.",v);
+
+if(questTab==="main"){
+const h=block(v);
+h.style.marginTop="15px";
+heading(h,"Körperfett-Protokoll");
+
+el("p","muted",
+"Persönliches Ziel: unter 20 %. Wunschwert: 15 %. Messwerte ohne XP oder Rangwertung.",h);
+
+const row=el("div","row",null,h);
+row.style.marginTop="12px";
+
+const inp=el("input","",null,row);
+inp.type="number";
+inp.min="0";
+inp.max="100";
+inp.step=".1";
+inp.placeholder="Messwert in %";
+
+btn("Speichern",()=>{
+const n=num(inp.value);
+if(n>0&&n<100){
+change(()=>{
+state.fat.unshift({v:n,date:new Date().toISOString(),day:dateKey()});
+log("Körperfett-Messwert erfasst","health");
+},"Messwert gespeichert");
+}
+},row,"btn primary");
+
+state.fat.slice(0,5).forEach(f=>{
+const r=el("div","log",null,h);
+el("span","",fmt(f.v)+" % · "+(f.day||
+parseLogDate(f.date)||String(f.date||"")),r);
+});
+}
+
+}else{
+const c=block(v);
+heading(c,questTab==="daily"?"Tägliche Quests":"Wöchentliche Quests",
+r=>badge(r,questTab==="daily"?dateKey():weekKey()));
+
+state.tasks.filter(t=>t.type===questTab).forEach(t=>
+renderTask(c,t));
+
+if(!state.tasks.some(t=>t.type===questTab))
+el("p","empty","Noch keine Quests.",c);
+
+el("small","",questTab==="daily"?
+"Neue Aufgabenperiode täglich um Mitternacht.":
+"Neue Aufgabenperiode jeden Montag. Verpasste Aufgaben kosten keine XP.",c);
+}
+}
+
+/* ATTRIBUTES */
+
+function statsPage(v){
+const grid=el("div","grid attributes",null,v);
+
+["Finanzen","Stärke","Wissen","Disziplin","Reife","Gesundheit"].forEach(a=>{
+const gs=state.goals.filter(g=>g.a===a);
+const value=gs.length?
+Math.round(gs.reduce((s,g)=>s+g.v/g.t,0)/gs.length*100):0;
+
+const c=block(grid);
+const r=el("div","row",null,c);
+
+el("h3","",a,r);
+el("strong","",value+" / 100",r);
+
+bar(c,value);
+el("small","",gs.length+" zugeordnete Quest(s)",c);
+});
+}
+
+/* INVENTORY */
+
+function inventoryPage(v){
+const c=block(v);
+heading(c,"Ausrüstung",r=>badge(r,"Rang "+rank()));
+
+el("p","muted",
+"Neue Outfits werden durch deine Rangaufstiege freigeschaltet.",c);
+
+btn("Automatisch ausrüsten",()=>
+change(()=>state.profile.outfit="auto",
+"Automatische Ausrüstung aktiviert"),c,"btn primary")
+.style.marginTop="12px";
+
+const grid=el("div","grid inventory-grid",null,v);
+grid.style.marginTop="15px";
+
+ranks.forEach((r,i)=>{
+const a=block(grid,"card outfit"+(i>tier()?" locked":""));
+const row=el("div","row",null,a);
+
+el("strong","","Rang "+r,row);
+badge(row,i<=tier()?"Freigeschaltet":"Gesperrt",
+i<=tier()?"ok":"");
+
+avatar(a,r);
+el("h3","",outfits[i],a);
+el("small","","Ab Level "+rankLevels[i],a);
+
+const b=btn(activeOutfit()===r?"Ausgerüstet":"Ausrüsten",()=>
+change(()=>state.profile.outfit=r,"Outfit ausgerüstet"),
+a,"btn primary");
+
+b.disabled=i>tier()||activeOutfit()===r;
+b.style.display="block";
+b.style.width="100%";
+b.style.marginTop="10px";
+});
+}
+
+/* ACHIEVEMENTS */
+
+function achievementsPage(v){
+const sa=achieved();
+const c=block(v);
+
+heading(c,sa.filter(a=>a.ok).length+" / "+sa.length+" Erfolge");
+bar(c,sa.filter(a=>a.ok).length,sa.length);
+
+const grid=el("div","grid achieve-grid",null,v);
+grid.style.marginTop="15px";
+
+sa.forEach(a=>{
+const card=block(grid,"card achievement"+(a.ok?" unlocked":""));
+
+el("div","medal",a.ok?"♜":"◇",card);
+el("h3","",a.n,card);
+el("p","muted",a.d,card);
+
+const b=btn(
+state.profile.title===a.n&&a.ok?"Aktiv":"Titel verwenden",
+()=>change(()=>state.profile.title=a.n,"Titel aktiviert"),
+card
+);
+
+b.disabled=!a.ok||state.profile.title===a.n;
+b.style.marginTop="10px";
+});
+}
+
+/* CALENDAR AND HISTORY */
+
+function renderLog(c,l){
+const r=el("div","log",null,c);
+el("strong","",l.text,r);
+if(l.day)el("p","muted",l.day,r);
+}
+
+function streak(){
+const days=new Set(state.logs.map(l=>l.day).filter(Boolean));
+let d=new Date();
+
+if(!days.has(dateKey(d)))d.setDate(d.getDate()-1);
+
+let n=0;
+while(days.has(dateKey(d))&&n<5000){
+n++;
+d.setDate(d.getDate()-1);
+}
+return n;
+}
+
+function calendarPage(v){
+const grid=el("div","grid dashboard",null,v);
+const c=block(grid);
+const head=el("div","cal-head",null,c);
+
+btn("‹",()=>{
+month=new Date(month.getFullYear(),month.getMonth()-1,1);
+render();
+},head);
+
+el("h2","",month.toLocaleDateString("de-DE",{
+month:"long",year:"numeric"
+}),head);
+
+btn("›",()=>{
+month=new Date(month.getFullYear(),month.getMonth()+1,1);
+render();
+},head);
+
+const cal=el("div","cal-grid",null,c);
+const days=new Set(state.logs.map(l=>l.day));
+
+["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(n=>
+el("div","weekday",n,cal));
+
+for(let i=0;i<(month.getDay()+6)%7;i++)
+el("div","day blank","",cal);
+
+const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+
+for(let i=1;i<=count;i++){
+const k=dateKey(new Date(month.getFullYear(),month.getMonth(),i));
+btn(String(i),()=>{
+selectedDate=k;
+render();
+},cal,"day"+(days.has(k)?" has":"")+
+(k===selectedDate?" selected":""));
+}
+
+const info=block(grid);
+heading(info,"Aktivitäten");
+el("div","goal-value",streak()+" Tage",info);
+el("small","","Aktuelle Aktivitätsserie",info);
+
+const d=el("h3","",selectedDate,info);
+d.style.marginTop="20px";
+
+const list=state.logs.filter(l=>l.day===selectedDate);
+list.forEach(l=>renderLog(info,l));
+
+if(!list.length)
+el("p","empty","Keine Aktivitäten an diesem Tag.",info);
+
+const all=block(grid);
+all.style.gridColumn="1 / -1";
+
+heading(all,"Chronik");
+state.logs.slice(0,100).forEach(l=>renderLog(all,l));
+
+if(!state.logs.length)
+el("p","empty","Noch keine Aktivitäten.",all);
+}
+
+/* SETTINGS AND BACKUPS */
+
+function settingsPage(v){
+const grid=el("div","grid settings-grid",null,v);
+const c=block(grid);
+
+heading(c,"Profil");
+const inp=el("input","",null,c);
+inp.value=state.profile.name;
+inp.maxLength=30;
+
+btn("Namen speichern",()=>{
+const n=inp.value.trim();
+if(n)change(()=>state.profile.name=n,"Profil gespeichert");
+},c,"btn primary");
+
+const data=block(grid);
+heading(data,"Spielstand & Backup");
+
+el("p","muted",
+"Deine Daten werden lokal gespeichert. Für einen Gerätewechsel kannst du ein Backup exportieren und importieren.",
+data);
+
+btn("Backup exportieren",()=>{
+const blob=new Blob([JSON.stringify(state,null,2)],{
+type:"application/json"
+});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="project-f-backup-"+dateKey()+".json";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+},data,"btn primary");
+
+const file=el("input","",null,data);
+file.type="file";
+file.accept=".json,application/json";
+file.style.display="none";
+
+btn("Backup importieren",()=>file.click(),data);
+
+file.onchange=async()=>{
+try{
+const f=file.files[0];
+if(!f)return;
+const x=JSON.parse(await f.text());
+
+if(!x||!Array.isArray(x.goals)||
+!Array.isArray(x.logs)||!Array.isArray(x.fat))
+throw Error();
+
+if(!confirm("Aktuellen Spielstand durch dieses Backup ersetzen?"))return;
+
+state=normalize(x);
+save();
+render();
+notify("Backup importiert");
+}catch(e){
+notify("Ungültiges Backup");
+}
+};
+
+const about=block(grid);
+heading(about,"Project F 2.0");
+
+el("p","muted",
+"Dein persönliches Leveling-System für 2027. Deine Daten werden nicht an einen Server übertragen.",
+about);
+}
+
+/* QUEST EDITOR */
+
+function field(form,label,value="",type="text"){
+const l=el("label","",label,form);
+const x=el("input","",null,l);
+x.type=type;
+x.value=value;
+return x;
+}
+
+function selectField(form,label,options,selected){
+const l=el("label","",label,form);
+const s=el("select","",null,l);
+
+options.forEach(([val,txt])=>{
+const o=el("option","",txt,s);
+o.value=val;
+o.selected=val===selected;
+});
+
+return s;
+}
+
+function modal(title){
+const d=$("dialog");
+if(d.open)d.close();
+d.replaceChildren();
+el("h2","",title,d);
+const f=el("form","form-grid",null,d);
+return {d,f};
+}
+
+function modalFooter(d,f,onSubmit,del){
+const r=el("div","dialog-footer",null,f);
+
+if(del)btn("Löschen",del,r,"btn danger");
+
+btn("Abbrechen",()=>d.close(),r,"btn ghost");
+
+const b=el("button","btn primary","Speichern",r);
+b.type="submit";
+
+f.onsubmit=e=>{
+e.preventDefault();
+onSubmit();
+};
+
+d.showModal();
+}
+
+function editGoal(g,type="main"){
+const {d,f}=modal(g?"Quest bearbeiten":"Neue Quest");
+const n=field(f,"Quest-Name",g?.n||"");
+n.required=true;
+
+const t=field(f,"Zielmenge",g?.t||1,"number");
+t.min=".01";
+t.step="any";
+t.required=true;
+
+const u=field(f,"Einheit",g?.u||"");
+const step=field(f,"Standard-Fortschritt",g?.step||1,"number");
+step.min=".01";
+step.step="any";
+
+const a=selectField(f,"Attribut",
+["Finanzen","Stärke","Wissen","Disziplin","Reife","Gesundheit"]
+.map(s=>[s,s]),g?.a||"Disziplin");
+
+const kind=selectField(f,"Quest-Typ",
+[["main","Main Quest"],["side","Side Quest"]],
+g?.type||type);
+
+modalFooter(d,f,()=>{
+if(!n.value.trim()||num(t.value)<=0||num(step.value)<=0)return;
+
+const data={
+n:n.value.trim(),
+t:num(t.value),
+u:u.value.trim(),
+step:num(step.value),
+a:a.value,
+type:kind.value
+};
+
+d.close();
+
+change(()=>{
+if(g)Object.assign(g,data,{v:Math.min(g.v,data.t)});
+else state.goals.push({...data,id:uid(),v:0});
+questTab=kind.value;
+},"Quest gespeichert");
+
+},g?()=>{
+if(confirm("Quest löschen? Der zugehörige Fortschritt und daraus berechnete XP entfallen.")){
+d.close();
+change(()=>state.goals=state.goals.filter(x=>x.id!==g.id),"Quest gelöscht");
+}
+}:null);
+}
+
+function correctGoal(g){
+const {d,f}=modal("Fortschritt korrigieren");
+const n=field(f,"Neuer Gesamtstand",g.v,"number");
+
+n.min="0";
+n.max=g.t;
+n.step="any";
+n.required=true;
+
+modalFooter(d,f,()=>{
+d.close();
+
+change(()=>{
+g.v=clamp(num(n.value),0,g.t);
+log(g.n+" · Korrektur: "+fmt(g.v)+" "+g.u);
+},"Fortschritt korrigiert");
+});
+}
+
+function editTask(t,type="daily"){
+const {d,f}=modal(t?"Routine bearbeiten":"Neue Routine");
+
+const n=field(f,"Quest-Name",t?.n||"");
+n.required=true;
+
+const k=selectField(f,"Wiederholung",
+[["daily","Täglich"],["weekly","Wöchentlich"]],
+t?.type||type);
+
+const x=field(f,"XP-Belohnung",t?.xp||(type==="daily"?4:15),"number");
+x.min=1;
+x.max=100;
+x.required=true;
+
+modalFooter(d,f,()=>{
+if(!n.value.trim())return;
+d.close();
+
+change(()=>{
+const data={
+n:n.value.trim(),
+type:k.value,
+xp:clamp(num(x.value),1,100)
+};
+
+if(t)Object.assign(t,data);
+else state.tasks.push({...data,id:uid()});
+
+questTab=k.value;
+
+},"Routine gespeichert");
+
+},t?()=>{
+if(confirm("Routine löschen? Bisherige Abschlüsse bleiben erhalten.")){
+d.close();
+change(()=>state.tasks=state.tasks.filter(x=>x.id!==t.id),"Routine gelöscht");
+}
+}:null);
+}
+
+/* APPLICATION START */
+
+function render(){
+const nav=$("nav");
+nav.replaceChildren();
+
+pages.forEach(([id,icon,label])=>{
+const b=btn(icon+" "+label,
+()=>showPage(id),nav,id===page?"active":"");
+
+if(id===page)b.setAttribute("aria-current","page");
+});
+
+$("page-title").textContent=pages.find(p=>p[0]===page)[2];
+
+$("date-label").textContent=
+new Date().toLocaleDateString("de-DE",{
+weekday:"short",day:"numeric",month:"short"
+})+" · 2027";
+
+const v=$("view");
+v.replaceChildren();
+
+({
+dashboard,
+quests:questPage,
+stats:statsPage,
+inventory:inventoryPage,
+achievements:achievementsPage,
+calendar:calendarPage,
+settings:settingsPage
+}[page])(v);
+}
+
+let lastDay=dateKey();
+
+setInterval(()=>{
+if(dateKey()!==lastDay&&!$("dialog").open){
+lastDay=dateKey();
+render();
+}
+},30000);
+
+document.addEventListener("visibilitychange",()=>{
+if(!document.hidden&&dateKey()!==lastDay){
+lastDay=dateKey();
+render();
+}
+});
+
+render();
 </script>
-
 </body>
 </html>
-
