@@ -457,6 +457,354 @@ document.getElementById("xptext"),
 );
 })();
 </script>
+
+
+<style>
+.pf-ren-card{
+position:relative;
+overflow:hidden;
+}
+.pf-ren-card>.row{
+min-height:145px;
+padding-right:115px;
+gap:12px;
+justify-content:flex-start;
+flex-wrap:wrap;
+}
+#renHunter{
+position:absolute;
+right:5px;
+top:0;
+width:118px;
+height:160px;
+pointer-events:none;
+--coat:#242633;
+--armor:#505367;
+--accent:#a98aff;
+}
+#renHunter svg{
+width:100%;
+height:100%;
+overflow:visible;
+animation:renIdle 2.8s ease-in-out infinite;
+}
+#renHunter[data-rank="D"]{--coat:#35302c}
+#renHunter[data-rank="C"]{--coat:#2c3546}
+#renHunter[data-rank="B"]{--coat:#171b2c;--armor:#69758d}
+#renHunter[data-rank="A"]{--coat:#211735;--armor:#8d75c1}
+#renHunter[data-rank="S"]{--coat:#100b20;--armor:#ac8bff}
+#renHunter .ren-eyes{
+animation:renBlink 5s infinite;
+}
+#renHunter .ren-aura{
+opacity:0;
+animation:renAura 2s infinite alternate;
+}
+#renHunter[data-rank="A"] .ren-aura{
+opacity:.55;
+}
+#renHunter[data-rank="S"] .ren-aura{
+opacity:1;
+}
+#renHunter.jump svg{
+animation:renJump .5s ease 3;
+}
+#renHunter.power svg{
+filter:drop-shadow(0 0 12px #9254ff);
+}
+#renHunter .ren-gear{
+display:none;
+}
+@keyframes renIdle{
+0%,100%{transform:translateY(0)}
+50%{transform:translateY(-4px)}
+}
+@keyframes renBlink{
+0%,45%,49%,100%{opacity:1}
+47%{opacity:0}
+}
+@keyframes renJump{
+0%,100%{transform:translateY(0)}
+50%{transform:translateY(-14px)}
+}
+@keyframes renAura{
+from{transform:scale(.97)}
+to{transform:scale(1.04)}
+}
+@media(max-width:350px){
+#renHunter{width:95px}
+.pf-ren-card>.row{padding-right:90px}
+}
+@media(prefers-reduced-motion:reduce){
+#renHunter *{animation:none!important}
+}
+</style>
+
+<script>
+(function(){
+const levelEl=document.getElementById("level");
+const rankEl=document.getElementById("rank");
+const xpEl=document.getElementById("xptext");
+
+if(!levelEl||!rankEl||!xpEl)return;
+
+const card=levelEl.closest(".card");
+if(!card)return;
+
+document.getElementById("hunter")?.remove();
+document.getElementById("renHunter")?.remove();
+
+card.classList.add("pf-ren-card");
+
+const ren=document.createElement("div");
+ren.id="renHunter";
+ren.setAttribute("aria-label","Ren - Hunter Avatar");
+
+ren.innerHTML=`
+<svg viewBox="0 0 72 112"
+xmlns="http://www.w3.org/2000/svg"
+shape-rendering="crispEdges">
+
+<g class="ren-aura">
+<path fill="#5021a8" opacity=".3"
+d="M12 85V42H18V22H24V9H47V20H54V40H62V83H55V100H17V85Z"/>
+<path fill="#a970ff" opacity=".6"
+d="M9 63H12V39H15V70H12V85H9Z
+M58 31H61V55H64V80H61V93H58V72H61V58H58Z"/>
+<rect fill="#d2aaff" x="11" y="51" width="2" height="4"/>
+<rect fill="#ba82ff" x="61" y="24" width="2" height="3"/>
+<rect fill="#ba82ff" x="16" y="13" width="2" height="3"/>
+</g>
+
+<ellipse cx="36" cy="106" rx="23" ry="3"
+fill="#8462dc" opacity=".25"/>
+
+<!-- Schwert ab Rang B -->
+<g class="ren-gear" data-min="3">
+<path fill="#090a12"
+d="M55 39H59V69H62V98H58V101H54V70H52V43H55Z"/>
+<path fill="var(--armor)"
+d="M56 42H58V69H60V96H56Z"/>
+<rect x="51" y="42" width="10" height="3" fill="#34384a"/>
+</g>
+
+<!-- Mantel und Silhouette -->
+<path fill="#10111a"
+d="M22 35H29V31H44V35H51V40H55V63H51V76H56V97H49V92H46V96H40V79H30V96H24V91H15V75H19V64H15V43H18V39H22Z"/>
+
+<path fill="var(--coat)"
+d="M23 36H47V40H51V63H47V76H51V93H45V89H41V73H30V74H27V91H22V87H19V76H23V61H20V42H23Z"/>
+
+<path fill="#444653"
+d="M23 39H28V48H26V68H23Z
+M43 40H47V63H44V70H41V50H43Z"/>
+
+<!-- Hose -->
+<path fill="#11131e"
+d="M25 67H46V84H43V100H35V79H33V100H25V84H23V71H25Z"/>
+<path fill="#343746"
+d="M26 70H32V83H29V96H26Z
+M37 70H44V84H41V96H37Z"/>
+
+<!-- Stiefel -->
+<path fill="#090a11"
+d="M24 96H33V105H20V102H24Z
+M37 96H45V102H50V105H37Z"/>
+<path fill="#4a4b59"
+d="M24 97H31V100H24Z
+M39 97H45V100H39Z"/>
+
+<!-- Oberkörper -->
+<path fill="#151721"
+d="M28 34H43V42H47V63H44V70H27V63H24V42H28Z"/>
+<path fill="#343644"
+d="M28 38H34V46H37V38H43V55H40V63H30V55H28Z"/>
+<path fill="#242634"
+d="M31 49H40V53H31Z
+M29 56H42V60H29Z"/>
+
+<!-- Zerrissene Kleidung -->
+<g class="ren-rags">
+<path fill="#11121b"
+d="M21 77H24V83H21Z
+M47 80H50V87H47Z
+M29 57H34V59H29Z"/>
+<path fill="#5b5151"
+d="M23 65H28V67H23Z
+M41 54H45V56H41Z"/>
+</g>
+
+<!-- Arme und Hände -->
+<path fill="#171924"
+d="M16 42H23V54H21V66H15V60H13V48H16Z
+M48 42H55V47H57V60H54V66H48V53H46V45H48Z"/>
+<path fill="#484958"
+d="M17 44H20V56H17Z
+M50 44H53V56H50Z"/>
+<path fill="#d7a88e"
+d="M15 64H21V72H17V70H14V66H15Z
+M49 64H55V70H52V73H48V66H49Z"/>
+
+<!-- Armschienen ab Rang D -->
+<g class="ren-gear" data-min="1">
+<path fill="var(--armor)"
+d="M14 56H21V65H14Z
+M49 56H56V65H49Z"/>
+<path fill="#252532"
+d="M14 59H21V61H14Z
+M49 59H56V61H49Z"/>
+</g>
+
+<!-- Brustpanzer ab Rang C -->
+<g class="ren-gear" data-min="2">
+<path fill="var(--armor)"
+d="M25 41H31V44H40V41H46V54H42V62H29V54H25Z"/>
+<path fill="#202333"
+d="M28 46H43V53H39V59H32V53H28Z"/>
+<path fill="#8a8ca1"
+d="M27 42H31V44H27Z
+M40 42H44V44H40Z"/>
+</g>
+
+<!-- Elite-Schulterplatten -->
+<g class="ren-gear" data-min="4">
+<path fill="var(--armor)"
+d="M17 38H26V45H20V49H14V43H17Z
+M45 38H54V43H57V49H51V45H45Z"/>
+<path fill="var(--accent)"
+d="M32 46H39V49H37V54H34V49H32Z"/>
+</g>
+
+<!-- S-Rang Details -->
+<g class="ren-gear" data-min="5">
+<path fill="#a66aff"
+d="M22 67H24V87H22Z
+M47 67H49V87H47Z
+M29 57H31V62H29Z
+M40 57H42V62H40Z"/>
+<rect x="56" y="49" width="1" height="43"
+fill="#c9a7ff"/>
+</g>
+
+<!-- Hals und Gesicht -->
+<path fill="#b27c6d"
+d="M30 27H41V37H30Z"/>
+<path fill="#11121c"
+d="M22 11H47V16H50V27H45V33H40V36H31V33H25V27H21V17H22Z"/>
+<path fill="#edc6ae"
+d="M25 13H46V24H44V29H40V33H31V30H27V25H25Z"/>
+<path fill="#cc9984"
+d="M25 23H28V28H31V31H29V28H26Z
+M42 25H45V29H42V32H39V30H42Z"/>
+
+<!-- Messy weiße Haare -->
+<path fill="#8b94ac"
+d="M21 8H24V4H30V2H39V4H45V7H51V13H53V19H48V16H45V21H41V15H36V19H32V15H28V21H23V25H20V17H18V12H21Z"/>
+<path fill="#f3f5ff"
+d="M22 7H27V4H33V1H39V4H45V7H49V12H46V10H41V15H37V10H34V16H30V11H27V17H23V20H21V12H22Z"/>
+<path fill="#c6cede"
+d="M26 7H31V9H26Z
+M37 5H42V7H37Z
+M43 11H47V13H43Z
+M23 15H25V20H23Z"/>
+
+<!-- Grüne Augen und Brauen -->
+<g class="ren-eyes">
+<path fill="#303041"
+d="M27 20H33V21H27Z
+M39 20H45V21H39Z"/>
+<path fill="#e7f2e9"
+d="M27 22H33V25H27Z
+M39 22H45V25H39Z"/>
+<path fill="#36ce88"
+d="M29 22H32V25H29Z
+M40 22H43V25H40Z"/>
+<path fill="#143a29"
+d="M30 22H31V24H30Z
+M41 22H42V24H41Z"/>
+</g>
+
+<!-- Runde Brille -->
+<g fill="none" stroke="#11131d" stroke-width="1">
+<circle cx="30" cy="23" r="4.3"/>
+<circle cx="42" cy="23" r="4.3"/>
+<path d="M34 22H38M23 21H26M46 21H49"/>
+</g>
+
+<!-- Selbstbewusstes Grinsen -->
+<path fill="#925e60"
+d="M34 29H40V28H42V30H39V31H34Z"/>
+
+</svg>`;
+
+card.appendChild(ren);
+
+let lastLevel=null;
+let lastXP=null;
+let lastRank=null;
+let jumpTimer;
+let powerTimer;
+
+function updateRen(){
+const ranks=["E","D","C","B","A","S"];
+
+const currentRank=rankEl.textContent.trim();
+const rank=ranks.includes(currentRank)?currentRank:"E";
+const level=parseInt(levelEl.textContent)||1;
+const xp=parseInt(xpEl.textContent)||0;
+
+ren.dataset.rank=rank;
+
+const tier=ranks.indexOf(rank);
+
+ren.querySelectorAll(".ren-gear").forEach(g=>{
+g.style.display=tier>=Number(g.dataset.min)
+?"inline":"none";
+});
+
+ren.querySelector(".ren-rags").style.display=
+tier===0?"inline":"none";
+
+if(lastXP!==null&&xp>lastXP){
+clearTimeout(jumpTimer);
+ren.classList.remove("jump");
+void ren.offsetWidth;
+ren.classList.add("jump");
+
+jumpTimer=setTimeout(()=>{
+ren.classList.remove("jump");
+},1600);
+}
+
+if(
+(lastLevel!==null&&level>lastLevel)||
+(lastRank!==null&&rank!==lastRank)
+){
+clearTimeout(powerTimer);
+ren.classList.add("power");
+powerTimer=setTimeout(()=>{
+ren.classList.remove("power");
+},2500);
+}
+
+lastXP=xp;
+lastLevel=level;
+lastRank=rank;
+}
+
+const observer=new MutationObserver(updateRen);
+[levelEl,rankEl,xpEl].forEach(el=>{
+observer.observe(el,{
+childList:true,
+characterData:true,
+subtree:true
+});
+});
+
+updateRen();
+})();
+</script>
+
 </body>
 </html>
 
