@@ -2813,5 +2813,1095 @@ render();
 })();
 </script>
 
+
+<style>
+.pf22-tabs{
+display:flex;
+flex-wrap:wrap;
+gap:7px;
+margin-bottom:15px;
+}
+.pf22-tabs .active{
+background:#7854ca;
+color:white;
+}
+.pf22-grid{
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:15px;
+}
+.pf22-field{
+display:grid;
+gap:5px;
+color:var(--muted);
+font-size:13px;
+margin:10px 0;
+}
+.pf22-field textarea{
+width:100%;
+min-height:110px;
+padding:12px;
+background:#10121e;
+border:1px solid var(--line);
+border-radius:8px;
+color:#f1f0fa;
+font:inherit;
+resize:vertical;
+}
+.pf22-card{
+margin-top:15px;
+display:grid;
+gap:10px;
+}
+.pf22-rarity{
+font-size:11px;
+letter-spacing:1px;
+font-weight:800;
+text-transform:uppercase;
+}
+.pf22-common{color:#b4b8c5}
+.pf22-rare{color:#71b9ff}
+.pf22-epic{color:#bd8aff}
+.pf22-legendary{color:#efc36e}
+.pf22-mythic{color:#ff78b7}
+.pf22-secret{
+border-style:dashed;
+opacity:.65;
+}
+.pf22-moodgrid{
+display:grid;
+grid-template-columns:repeat(7,minmax(0,1fr));
+gap:6px;
+}
+.pf22-day{
+min-height:56px;
+display:grid;
+place-items:center;
+gap:2px;
+background:#10121e;
+border:1px solid var(--line);
+border-radius:8px;
+padding:5px;
+color:#eee;
+font-size:12px;
+}
+.pf22-day.selected{
+border:2px solid #ad91ff;
+background:#302347;
+}
+.pf22-day.blank{visibility:hidden}
+.pf22-day .face{font-size:20px}
+.pf22-letter{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+line-height:1.75;
+}
+.pf22-editor .avatar{
+max-width:180px;
+margin:auto;
+}
+.pf22-boss{
+border-left:3px solid #bb7bd9;
+}
+.pf22-boss .goal-value{color:#e2c7ff}
+.pf22-reward{
+margin-top:15px;
+background:linear-gradient(120deg,#241e38,#171a28);
+border-color:#65518c;
+}
+@media(max-width:600px){
+.pf22-grid{grid-template-columns:1fr}
+.pf22-day{min-height:45px;padding:4px}
+.pf22-day .face{font-size:17px}
+.nav{overflow-x:auto;justify-content:flex-start}
+.nav button{min-width:55px;flex-shrink:0}
+}
+</style>
+
+<script>
+(function(){
+"use strict";
+
+if(typeof state==="undefined"||
+typeof normalize!=="function"||
+window.pf22Installed)return;
+
+window.pf22Installed=true;
+
+const defaultLook={
+hair:"white",
+eyes:"green",
+style:"messy",
+glasses:"round",
+accent:"purple"
+};
+
+function migrate(s){
+if(!s.pf22||typeof s.pf22!=="object")s.pf22={};
+
+const p=s.pf22;
+
+["bosses","moods","letters","secrets"].forEach(k=>{
+if(!Array.isArray(p[k]))p[k]=[];
+});
+
+p.look={...defaultLook,...(p.look||{})};
+
+return s;
+}
+
+const oldNormalize=normalize;
+normalize=s=>migrate(oldNormalize(s));
+
+state=migrate(state);
+save();
+
+const data=()=>state.pf22;
+
+const Q=(tag,cl,txt,parent)=>
+el(tag,cl,txt,parent);
+
+function card(parent,title){
+const c=block(parent);
+heading(c,title);
+return c;
+}
+
+function field22(parent,label,value="",type="text"){
+const l=Q("label","pf22-field",label,parent);
+const i=Q("input","",null,l);
+i.type=type;
+i.value=value;
+return i;
+}
+
+function area(parent,label,value=""){
+const l=Q("label","pf22-field",label,parent);
+const i=Q("textarea","",null,l);
+i.value=value;
+return i;
+}
+
+function select22(parent,label,options,value){
+const l=Q("label","pf22-field",label,parent);
+const s=Q("select","",null,l);
+
+options.forEach(([id,n])=>{
+const o=Q("option","",n,s);
+o.value=id;
+o.selected=String(id)===String(value);
+});
+
+return s;
+}
+
+function dialog22(title,build,submit,remove){
+const d=$("dialog");
+
+if(d.open)d.close();
+d.replaceChildren();
+Q("h2","",title,d);
+
+const f=Q("form","form-grid",null,d);
+const fields=build(f);
+const footer=Q("div","dialog-footer",null,f);
+
+if(remove){
+btn("Löschen",()=>{
+if(confirm("Eintrag wirklich löschen?")){
+d.close();
+remove();
+}
+},footer,"btn danger");
+}
+
+btn("Abbrechen",()=>d.close(),footer,"btn ghost");
+
+const b=Q("button","btn primary","Speichern",footer);
+b.type="submit";
+
+f.onsubmit=e=>{
+e.preventDefault();
+if(submit(fields)!==false)d.close();
+};
+
+d.showModal();
+}
+
+/* LEVEL 1 BIS 1000 */
+
+lvl=function(p=points()){
+return Math.min(1000,1+Math.floor(p/100));
+};
+
+const oldHero=hero;
+
+hero=function(parent){
+oldHero(parent);
+
+const heroCard=parent.lastElementChild||
+parent.children[parent.children.length-1];
+
+if(!heroCard)return;
+
+const labels=heroCard.querySelector(".bar-label");
+const fill=heroCard.querySelector(".bar span");
+const p=points();
+const max=lvl()===1000;
+
+if(labels){
+labels.replaceChildren();
+
+Q("span","",fmt(p)+" XP gesamt",labels);
+Q("span","",
+max?"MAX LEVEL":fmt(p%100)+" / 100 XP",
+labels);
+}
+
+if(fill)
+fill.style.width=(max?100:p%100)+"%";
+
+const info=heroCard.querySelector(".hero-info");
+
+if(info&&state.profile.title){
+const a=achieved().find(x=>
+x.n===state.profile.title&&x.ok);
+
+if(a)
+Q("small",
+"pf22-rarity pf22-"+a.rarity,
+a.rarity,info);
+}
+};
+
+/* DAILY REWARD */
+
+function rewardCard(parent){
+const c=card(parent,"Daily Reward");
+c.classList.add("pf22-reward");
+
+const k="pf22-reward@"+dateKey();
+const claimed=!!state.done[k];
+
+const eligible=state.tasks.some(t=>
+t.type==="daily"&&
+state.done[t.id+"@"+dateKey()]);
+
+Q("p","muted",
+claimed?"Heute bereits erhalten.":
+eligible?"Deine tägliche Belohnung ist verfügbar.":
+"Schließe heute eine beliebige Daily Quest ab.",
+c);
+
+const b=btn(
+claimed?"✓ Eingesammelt":"Belohnung abholen · +15 XP",
+()=>{
+
+if(state.done[k]||
+!state.tasks.some(t=>
+t.type==="daily"&&state.done[t.id+"@"+dateKey()]))
+return;
+
+change(()=>{
+
+state.done[k]={
+xp:15,
+day:dateKey(),
+name:"Daily Reward"
+};
+
+log("Daily Reward · +15 XP","reward");
+state.logs[0].taskKey=k;
+
+},"Daily Reward erhalten!");
+
+},c,"btn primary");
+
+b.disabled=claimed||!eligible;
+}
+
+const oldDashboard=dashboard;
+
+dashboard=function(v){
+oldDashboard(v);
+rewardCard(v);
+};
+
+/* ACHIEVEMENTS + SELTENHEIT */
+
+const rarityMap={
+"Awakening":"common",
+"First Fortune":"rare",
+"Iron Will":"rare",
+"Scholar":"common",
+"Freedom":"rare",
+"Clarity":"epic",
+"Quest Master":"epic",
+"Routine Keeper":"rare",
+"Veteran":"legendary",
+"Shadow Legend":"mythic"
+};
+
+const secretDefs=[
+{
+n:"Silent Scholar",
+d:"5 Bücher im Bücherregal",
+rarity:"rare",
+test:()=>((state.pf21?.books||[]).length>=5)
+},
+{
+n:"Inner Echo",
+d:"4 Wochenbucheinträge",
+rarity:"epic",
+test:()=>((state.pf21?.journal||[]).length>=4)
+},
+{
+n:"Boss Hunter",
+d:"Eine Boss-Quest besiegt",
+rarity:"epic",
+test:()=>data().bosses.some(b=>b.complete)
+},
+{
+n:"Timekeeper",
+d:"Einen Brief an dein zukünftiges Ich verfasst",
+rarity:"rare",
+test:()=>data().letters.length>0
+},
+{
+n:"Beyond Limits",
+d:"Level 250 erreicht",
+rarity:"legendary",
+test:()=>lvl()>=250
+},
+{
+n:"Eternal Hunter",
+d:"Level 1000 erreicht",
+rarity:"mythic",
+test:()=>lvl()>=1000
+}
+];
+
+const oldAchieved=achieved;
+
+achieved=function(){
+
+const list=oldAchieved().map(a=>({
+...a,
+rarity:rarityMap[a.n]||"common"
+}));
+
+let modified=false;
+
+secretDefs.forEach(a=>{
+
+if(a.test()&&!data().secrets.includes(a.n)){
+data().secrets.push(a.n);
+modified=true;
+}
+
+list.push({
+...a,
+secret:true,
+ok:data().secrets.includes(a.n)
+});
+});
+
+if(modified)save();
+return list;
+};
+
+achievementsPage=function(v){
+
+const list=achieved();
+const c=card(v,"Erfolge & Titel");
+const unlocked=list.filter(a=>a.ok).length;
+
+Q("div","goal-value",unlocked+" / "+list.length,c);
+bar(c,unlocked,list.length);
+
+const grid=Q("div","grid achieve-grid",null,v);
+grid.style.marginTop="15px";
+
+list.forEach(a=>{
+
+const hidden=a.secret&&!a.ok;
+
+const item=block(grid,
+"card achievement"+
+(a.ok?" unlocked":"")+
+(hidden?" pf22-secret":""));
+
+Q("div","medal",a.ok?"♜":"◇",item);
+
+const details=Q("div","",null,item);
+
+Q("h3","",
+hidden?"Geheimer Erfolg":a.n,
+details);
+
+Q("p",
+"pf22-rarity pf22-"+(hidden?"common":a.rarity),
+hidden?"Unbekannt":a.rarity,
+details);
+
+Q("p","muted",
+hidden?"Voraussetzung noch verborgen.":a.d,
+details);
+
+if(!hidden){
+
+const b=btn(
+state.profile.title===a.n&&a.ok?"Aktiv":"Titel verwenden",
+()=>change(()=>state.profile.title=a.n,
+"Titel aktiviert"),
+details,"btn");
+
+b.disabled=!a.ok||state.profile.title===a.n;
+b.style.marginTop="10px";
+}
+});
+};
+
+/* CHARAKTER-EDITOR */
+
+const hairColors={
+white:["#8b94ac","#f3f5ff","#c6cede"],
+black:["#1a1b29","#45485d","#2b2e42"],
+blond:["#9d7544","#f1cf82","#cba35e"],
+purple:["#594285","#c7a8ff","#9472c9"],
+brown:["#4c302d","#9b6b4d","#704b39"]
+};
+
+const eyeColors={
+green:["#36ce88","#143a29"],
+blue:["#69bfff","#243a76"],
+amber:["#f4b75e","#6c3e1a"],
+purple:["#cf8aff","#482863"],
+grey:["#bac2d3","#404759"]
+};
+
+const accents={
+purple:"#a98aff",
+red:"#e76579",
+blue:"#72c1ff",
+green:"#55deb0",
+gold:"#e8be70"
+};
+
+const oldAvatar=avatar;
+
+avatar=function(parent,r=rank(),animate=false){
+
+const a=oldAvatar(parent,r,animate);
+const look=data().look;
+const svg=a.querySelector("svg");
+
+if(!svg)return a;
+
+const hp=hairColors[look.hair]||hairColors.white;
+const ep=eyeColors[look.eyes]||eyeColors.green;
+
+const palette={
+"#8b94ac":hp[0],
+"#f3f5ff":hp[1],
+"#c6cede":hp[2],
+"#36ce88":ep[0],
+"#143a29":ep[1]
+};
+
+Array.from(svg.querySelectorAll("[fill]"))
+.forEach(node=>{
+
+const fill=node.getAttribute("fill");
+
+if(palette[fill])
+node.setAttribute("fill",palette[fill]);
+});
+
+a.style.setProperty(
+"--accent",
+accents[look.accent]||accents.purple
+);
+
+const paths=Array.from(svg.querySelectorAll("path"));
+
+const hairTop=paths.find(p=>
+p.getAttribute("fill")===hp[1]);
+
+const hairShadow=paths.find(p=>
+p.getAttribute("fill")===hp[0]);
+
+if(look.style==="swept"){
+
+if(hairTop)
+hairTop.setAttribute("d",
+"M22 8H26V4H35V2H44V5H50V11H46V8H40V11H34V15H29V18H24V22H21V13H22Z");
+}
+
+if(look.style==="long"&&hairShadow){
+
+hairShadow.setAttribute("d",
+"M21 8H24V4H30V2H39V4H45V7H51V13H53V34H49V43H44V28H46V16H41V15H36V19H32V15H28V21H24V32H19V40H16V15H18V12H21Z");
+}
+
+const circles=Array.from(svg.querySelectorAll("circle"))
+.filter(c=>c.getAttribute("r")==="4.3");
+
+if(circles.length===2){
+
+const group=circles[0].parentNode;
+
+if(look.glasses==="none"){
+group.remove();
+}else if(look.glasses==="square"){
+
+circles.forEach(c=>c.remove());
+
+group.insertAdjacentHTML("afterbegin",
+'<rect x="26" y="19" width="8" height="8" rx="1"/>'+
+'<rect x="38" y="19" width="8" height="8" rx="1"/>'
+);
+}
+}
+
+return a;
+};
+
+function editorPage(v){
+
+const c=card(v,"Charakter-Editor");
+c.classList.add("pf22-editor");
+
+const preview=Q("div","",null,c);
+const look=data().look;
+
+const options=[
+["hair","Haarfarbe",[
+["white","Weiß"],
+["black","Schwarz"],
+["blond","Blond"],
+["purple","Violett"],
+["brown","Braun"]
+]],
+["style","Frisur",[
+["messy","Messy"],
+["swept","Seitlich gestylt"],
+["long","Lang"]
+]],
+["eyes","Augenfarbe",[
+["green","Grün"],
+["blue","Blau"],
+["amber","Bernstein"],
+["purple","Violett"],
+["grey","Grau"]
+]],
+["glasses","Brille",[
+["round","Rund"],
+["square","Eckig"],
+["none","Keine"]
+]],
+["accent","Rüstungsakzent",[
+["purple","Violett"],
+["red","Rot"],
+["blue","Blau"],
+["green","Grün"],
+["gold","Gold"]
+]]
+];
+
+options.forEach(([id,label,opts])=>{
+
+const s=select22(c,label,opts,look[id]);
+
+s.onchange=()=>{
+data().look[id]=s.value;
+save();
+preview.replaceChildren();
+avatar(preview,activeOutfit(),true);
+};
+});
+
+avatar(preview,activeOutfit(),true);
+
+Q("p","muted",
+"Deine Auswahl wird automatisch gespeichert. Rang-Outfits bleiben erhalten.",
+c);
+
+btn("Ren-Standard wiederherstellen",
+()=>change(()=>data().look={...defaultLook},
+"Charakter zurückgesetzt"),
+c,"btn");
+}
+
+/* BOSS-QUESTS */
+
+function bossEditor(b){
+
+dialog22(b?"Boss-Quest bearbeiten":"Boss-Quest erstellen",f=>{
+
+const n=field22(f,"Name",b?.n||"");
+n.required=true;
+
+const d=area(f,"Persönliche Herausforderung",b?.desc||"");
+
+const target=field22(f,"Zielmenge",b?.target||1,"number");
+target.min=1;
+target.step=1;
+target.required=true;
+
+const unit=field22(f,"Einheit (optional)",b?.unit||"");
+
+const xp=field22(f,"XP-Belohnung",b?.xp||250,"number");
+xp.min=20;
+xp.max=500;
+xp.required=true;
+
+return {n,d,target,unit,xp};
+
+},f=>{
+
+if(!f.n.value.trim()||num(f.target.value)<1)
+return false;
+
+change(()=>{
+
+const record={
+n:f.n.value.trim(),
+desc:f.d.value.trim(),
+target:Math.max(1,Math.floor(num(f.target.value))),
+unit:f.unit.value.trim(),
+xp:clamp(num(f.xp.value),20,500)
+};
+
+if(b){
+
+Object.assign(b,record);
+b.progress=Math.min(b.progress,b.target);
+
+if(b.progress>=b.target)finishBoss(b);
+
+}else{
+
+data().bosses.push({
+...record,
+id:uid(),
+progress:0,
+complete:false
+});
+}
+
+},"Boss-Quest gespeichert");
+
+},b&&!b.complete?()=>change(()=>
+data().bosses=data().bosses.filter(x=>x.id!==b.id),
+"Boss-Quest gelöscht"):null);
+}
+
+function finishBoss(b){
+
+if(b.complete)return;
+
+b.complete=true;
+b.finished=dateKey();
+
+const k="pf22-boss@"+b.id;
+
+if(!state.done[k]){
+
+state.done[k]={
+xp:b.xp,
+day:dateKey(),
+name:b.n
+};
+
+log("Boss besiegt: "+b.n+" · +"+b.xp+" XP","boss");
+state.logs[0].taskKey=k;
+}
+}
+
+function bossPage(v){
+
+const c=card(v,"Boss-Quests");
+
+Q("p","muted",
+"Erstelle große persönliche Herausforderungen. Ohne Zeitdruck oder Strafen bei verpassten Zielen.",
+c);
+
+btn("+ Boss-Quest erstellen",
+()=>bossEditor(),c,"btn primary");
+
+const grid=Q("div","pf22-grid",null,v);
+grid.style.marginTop="15px";
+
+data().bosses.forEach(b=>{
+
+const a=block(grid,"card pf22-card pf22-boss");
+const row=Q("div","row",null,a);
+
+Q("h3","",b.n,row);
+badge(row,b.complete?"Besiegt":"Aktiv",
+b.complete?"ok":"");
+
+if(b.desc)
+Q("p","muted",b.desc,a);
+
+Q("div","goal-value",
+fmt(b.progress)+" / "+fmt(b.target)+" "+b.unit,a);
+
+bar(a,b.progress,b.target);
+
+Q("p","xp","Belohnung: "+b.xp+" XP",a);
+
+if(!b.complete){
+
+const r=Q("div","row",null,a);
+
+const x=Q("input","",null,r);
+x.type="number";
+x.min=1;
+x.step=1;
+x.value=1;
+
+btn("+ Fortschritt",()=>{
+
+const delta=Math.floor(num(x.value));
+
+if(delta<1||b.complete)return;
+
+change(()=>{
+b.progress=Math.min(b.target,b.progress+delta);
+
+if(b.progress>=b.target)
+finishBoss(b);
+
+},b.progress+delta>=b.target?
+"Boss besiegt!":"Fortschritt gespeichert");
+
+},r,"btn primary");
+
+btn("Bearbeiten",()=>bossEditor(b),a,"btn");
+
+}else{
+
+Q("small","","Abgeschlossen am "+b.finished,a);
+}
+});
+}
+
+/* EMOTIONSKALENDER */
+
+const faces=["","😞","😕","😐","🙂","😄"];
+
+const moods=[
+"",
+"Sehr schwierig",
+"Schwierig",
+"Durchwachsen",
+"Gut",
+"Sehr gut"
+];
+
+let moodMonth=new Date(
+new Date().getFullYear(),
+new Date().getMonth(),1);
+
+let moodDay=dateKey();
+
+function moodEditor(day){
+
+const entry=data().moods.find(m=>m.day===day);
+
+dialog22("Stimmung · "+day,f=>{
+
+const m=select22(f,"Wie fühlst du dich?",
+[1,2,3,4,5].map(i=>[i,faces[i]+" "+moods[i]]),
+entry?.mood||3);
+
+const note=area(f,
+"Was beschäftigt dich? (optional)",
+entry?.note||"");
+
+return {m,note};
+
+},f=>{
+
+change(()=>{
+
+const record={
+day,
+mood:clamp(num(f.m.value)||3,1,5),
+note:f.note.value.trim()
+};
+
+if(entry)Object.assign(entry,record);
+else data().moods.push(record);
+
+},"Stimmung gespeichert");
+
+},entry?()=>change(()=>
+data().moods=data().moods.filter(m=>m.day!==day),
+"Eintrag gelöscht"):null);
+}
+
+function moodPage(v){
+
+const c=card(v,"Emotionskalender");
+
+Q("p","muted",
+"Ein Raum für deine Gefühle. Keine XP, keine Bewertung deiner Stimmung.",
+c);
+
+const head=Q("div","cal-head",null,c);
+head.style.marginTop="15px";
+
+btn("‹",()=>{
+
+moodMonth=new Date(
+moodMonth.getFullYear(),
+moodMonth.getMonth()-1,1);
+
+render();
+
+},head);
+
+Q("h3","",
+moodMonth.toLocaleDateString("de-DE",{
+month:"long",
+year:"numeric"
+}),head);
+
+btn("›",()=>{
+
+moodMonth=new Date(
+moodMonth.getFullYear(),
+moodMonth.getMonth()+1,1);
+
+render();
+
+},head);
+
+const cal=Q("div","pf22-moodgrid",null,c);
+
+["Mo","Di","Mi","Do","Fr","Sa","So"]
+.forEach(n=>Q("small","weekday",n,cal));
+
+for(let i=0;i<(moodMonth.getDay()+6)%7;i++){
+Q("div","pf22-day blank","",cal);
+}
+
+const count=new Date(
+moodMonth.getFullYear(),
+moodMonth.getMonth()+1,0
+).getDate();
+
+for(let i=1;i<=count;i++){
+
+const day=dateKey(new Date(
+moodMonth.getFullYear(),
+moodMonth.getMonth(),i
+));
+
+const m=data().moods.find(x=>x.day===day);
+
+const b=btn("",()=>{
+moodDay=day;
+render();
+},cal,"pf22-day"+(moodDay===day?" selected":""));
+
+Q("span","",String(i),b);
+
+if(m)
+Q("span","face",faces[m.mood],b);
+
+b.setAttribute("aria-label",
+day+(m?" "+moods[m.mood]:""));
+}
+
+const entry=data().moods.find(m=>m.day===moodDay);
+const detail=card(v,moodDay);
+
+detail.classList.add("pf22-card");
+
+Q("h3","",
+entry?faces[entry.mood]+" "+moods[entry.mood]:
+"Noch kein Eintrag",
+detail);
+
+if(entry?.note)
+Q("p","pf22-letter",entry.note,detail);
+
+const b=btn(
+entry?"Eintrag bearbeiten":"Stimmung eintragen",
+()=>moodEditor(moodDay),
+detail,"btn primary");
+
+b.disabled=moodDay>dateKey();
+}
+
+/* BRIEF AN MEIN ZUKÜNFTIGES ICH */
+
+function newLetter(){
+
+const today=dateKey();
+
+let defaultOpening="2027-12-31";
+
+if(defaultOpening<=today)
+defaultOpening=(new Date().getFullYear()+1)+"-12-31";
+
+dialog22("Brief schreiben",f=>{
+
+const title=field22(f,"Titel","An mein zukünftiges Ich");
+title.required=true;
+
+const open=field22(f,"Gesperrt bis",defaultOpening,"date");
+open.min=today;
+open.required=true;
+
+const text=area(f,"Dein Brief");
+text.required=true;
+
+return {title,open,text};
+
+},f=>{
+
+if(!f.title.value.trim()||
+!f.text.value.trim()||
+f.open.value<=today){
+
+notify("Wähle ein zukünftiges Öffnungsdatum und schreibe deinen Brief.");
+return false;
+}
+
+change(()=>{
+
+data().letters.unshift({
+id:uid(),
+title:f.title.value.trim(),
+open:f.open.value,
+text:f.text.value.trim(),
+created:today
+});
+
+log("Brief an mein zukünftiges Ich gespeichert","letter");
+
+},"Brief versiegelt");
+});
+}
+
+function lettersPage(v){
+
+const c=card(v,"Zeitkapsel");
+
+Q("p","muted",
+"Ein Brief an dein zukünftiges Ich. Er wird in der Oberfläche erst am gewählten Datum lesbar.",
+c);
+
+btn("+ Brief schreiben",()=>newLetter(),c,"btn primary");
+
+Q("small","",
+"Die Briefe sind lokal gespeichert, nicht verschlüsselt. In einem Backup sind sie enthalten.",
+c);
+
+data().letters.forEach(l=>{
+
+const a=card(v,l.title);
+a.classList.add("pf22-card");
+
+const open=l.open<=dateKey();
+
+badge(a,open?"Geöffnet":"Versiegelt · "+l.open,
+open?"ok":"");
+
+Q("small","","Geschrieben am "+l.created,a);
+
+if(open){
+Q("p","pf22-letter",l.text,a);
+}else{
+Q("p","muted",
+"Dieser Brief wartet auf dein zukünftiges Ich.",a);
+}
+
+btn("Löschen",()=>{
+
+if(confirm("Diesen Brief wirklich löschen?")){
+
+change(()=>
+data().letters=data().letters.filter(x=>x.id!==l.id),
+"Brief gelöscht");
+}
+
+},a,"btn danger");
+});
+}
+
+/* NEUE NAVIGATION */
+
+let growthTab="boss";
+
+const growthTabs=[
+["boss","Boss-Quests",bossPage],
+["mood","Emotionskalender",moodPage],
+["letters","Zeitkapsel",lettersPage],
+["editor","Charakter-Editor",editorPage]
+];
+
+if(!pages.some(p=>p[0]==="growth")){
+pages.splice(pages.length-1,0,
+["growth","✧","Hunter"]);
+}
+
+const earlierRender=render;
+
+render=function(){
+
+if(page!=="growth"){
+earlierRender();
+return;
+}
+
+const n=$("nav");
+n.replaceChildren();
+
+pages.forEach(([id,icon,label])=>{
+
+const b=btn(icon+" "+label,
+()=>showPage(id),n,
+id===page?"active":"");
+
+if(id===page)
+b.setAttribute("aria-current","page");
+});
+
+$("page-title").textContent="Hunter";
+
+$("date-label").textContent=
+new Date().toLocaleDateString("de-DE",{
+weekday:"short",
+day:"numeric",
+month:"short"
+})+" · 2027";
+
+const v=$("view");
+v.replaceChildren();
+
+const tabs=Q("div","pf22-tabs",null,v);
+
+growthTabs.forEach(([id,n])=>
+
+btn(n,()=>{
+growthTab=id;
+render();
+},tabs,"btn"+(growthTab===id?" active":""))
+);
+
+growthTabs.find(t=>t[0]===growthTab)[2](v);
+};
+
+render();
+})();
+</script>
+
+
 </body>
 </html>
