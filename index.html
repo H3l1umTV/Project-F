@@ -1,1 +1,282 @@
 
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PROJECT F</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#090b17;
+color:#eef0ff;
+font-family:system-ui,sans-serif;
+}
+main{
+max-width:600px;
+margin:auto;
+padding:24px 16px 60px;
+}
+h1{
+color:#b6a1ff;
+letter-spacing:6px;
+text-shadow:0 0 24px #7954ff;
+}
+h2{font-size:20px}
+h3{margin:0 0 10px}
+small{color:#a6accb}
+.card{
+background:#15182b;
+border:1px solid #35365b;
+border-radius:16px;
+padding:18px;
+margin:12px 0;
+}
+.row{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:8px;
+}
+.big{
+font-size:38px;
+font-weight:bold;
+color:#b9a5ff;
+}
+progress{
+width:100%;
+height:12px;
+accent-color:#9b7cff;
+}
+button,input{
+font:inherit;
+border:1px solid #514c85;
+border-radius:10px;
+background:#252344;
+color:white;
+padding:12px;
+margin:4px 0;
+}
+button{cursor:pointer}
+button:active{background:#6951bd}
+input{width:100%}
+nav{
+display:flex;
+gap:6px;
+flex-wrap:wrap;
+}
+nav button{flex:1}
+.active{
+background:#6951bd;
+}
+</style>
+</head>
+<body>
+<main>
+<small>2027 · PERSONAL LEVELING SYSTEM</small>
+<h1>PROJECT F</h1>
+<div class="card">
+<div class="row">
+<div>
+<small>PLAYER LEVEL</small>
+<div class="big" id="level">1</div>
+</div>
+<div>
+<small>HUNTER RANK</small>
+<div class="big" id="rank">E</div>
+</div>
+</div>
+<progress id="xpbar" max="100" value="0"></progress>
+<small id="xptext">0 / 100 XP</small>
+</div>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+const initialGoals=[
+{n:"Vermögensaufbau",t:10000,v:0,u:"€",a:"Finanzen",step:100},
+{n:"Gym",t:250,v:0,u:"Einheiten",a:"Stärke",step:1},
+{n:"Bücher lesen",t:20,v:0,u:"Bücher",a:"Wissen",step:1},
+{n:"Rauchfrei",t:365,v:0,u:"Tage",a:"Disziplin",step:1},
+{n:"Emotionale Entwicklung",t:52,v:0,u:"Reflexionen",a:"Reife",step:1}
+];
+
+let state;
+try{
+state=JSON.parse(localStorage.getItem("project-f"));
+}catch(e){}
+state=state||{goals:initialGoals,logs:[],fat:[]};
+let tab="Quests";
+
+function save(){
+try{
+localStorage.setItem("project-f",JSON.stringify(state));
+}catch(e){
+alert("Speicherung nicht verfügbar.");
+}
+}
+
+function element(tag,text,parent){
+const e=document.createElement(tag);
+e.textContent=text;
+parent.appendChild(e);
+return e;
+}
+
+function button(text,action,parent){
+const b=element("button",text,parent);
+b.onclick=action;
+return b;
+}
+
+function card(parent){
+const c=element("div","",parent);
+c.className="card";
+return c;
+}
+
+function bar(value,max,parent){
+const p=element("progress","",parent);
+p.max=max;
+p.value=value;
+}
+
+function render(){
+const xp=Math.floor(state.goals.reduce(
+(s,g)=>s+Math.min(1,g.v/g.t)*1980,0));
+const level=Math.min(100,1+Math.floor(xp/100));
+const rank=level>=100?"S":level>=75?"A":
+level>=50?"B":level>=30?"C":level>=15?"D":"E";
+
+document.getElementById("level").textContent=level;
+document.getElementById("rank").textContent=rank;
+document.getElementById("xpbar").value=
+level===100?100:xp%100;
+document.getElementById("xptext").textContent=
+xp+" XP gesamt";
+
+const nav=document.getElementById("nav");
+nav.replaceChildren();
+["Quests","Stats","Erfolge","Chronik"].forEach(t=>{
+const b=button(t,()=>{tab=t;render()},nav);
+if(t===tab)b.className="active";
+});
+
+const view=document.getElementById("view");
+view.replaceChildren();
+
+if(tab==="Quests"){
+element("h2","MAIN QUESTS",view);
+
+state.goals.forEach(g=>{
+const c=card(view);
+element("h3",g.n,c);
+element("small",g.v+" / "+g.t+" "+g.u,c);
+bar(g.v,g.t,c);
+
+const input=element("input","",c);
+input.type="number";
+input.min=0;
+input.step="any";
+input.value=g.step;
+
+button("+ Fortschritt",()=>{
+const amount=Number(input.value);
+if(amount>0&&Number.isFinite(amount)){
+const old=g.v;
+g.v=Math.min(g.t,g.v+amount);
+state.logs.unshift({
+text:g.n+" +"+(g.v-old)+" "+g.u,
+date:new Date().toLocaleString("de-DE")
+});
+save();
+render();
+}
+},c);
+
+button("Korrigieren",()=>{
+const x=prompt("Neuer Gesamtstand",g.v);
+if(x!==null&&x.trim()!==""&&
+Number.isFinite(+x)&&+x>=0){
+g.v=Math.min(g.t,+x);
+save();
+render();
+}
+},c);
+});
+
+button("+ Eigene Quest",()=>{
+const n=prompt("Quest-Name");
+if(!n)return;
+const t=Number(prompt("Zielmenge"));
+if(t>0&&Number.isFinite(t)){
+state.goals.push({
+n,t,v:0,u:"",a:"Disziplin",step:1
+});
+save();
+render();
+}
+},view);
+
+const c=card(view);
+element("h3","Körperfett",c);
+element("small","Hauptziel: unter 20 % | Bonus: 15 %",c);
+button("Messwert eintragen",()=>{
+const x=prompt("Körperfett in Prozent");
+if(x!==null&&+x>0&&+x<100){
+state.fat.unshift({
+v:+x,date:new Date().toLocaleDateString("de-DE")
+});
+save();
+render();
+}
+},c);
+state.fat.slice(0,5).forEach(f=>{
+element("p",f.date+" · "+f.v+" %",c);
+});
+}
+
+if(tab==="Stats"){
+element("h2","DEINE ATTRIBUTE",view);
+state.goals.forEach(g=>{
+const c=card(view);
+element("h3",g.a,c);
+element("p",Math.round(g.v/g.t*100)+" / 100",c);
+bar(g.v,g.t,c);
+});
+}
+
+if(tab==="Erfolge"){
+element("h2","ACHIEVEMENTS",view);
+state.goals.forEach(g=>{
+const c=card(view);
+element("h3",g.n,c);
+[0.1,0.25,0.5,1].forEach((m,i)=>{
+element("p",
+(g.v/g.t>=m?"🏆 ":"🔒 ")+
+["Bronze","Silber","Gold","Platin"][i]+
+" · "+m*100+" %",c);
+});
+});
+}
+
+if(tab==="Chronik"){
+element("h2","DEINE CHRONIK",view);
+if(!state.logs.length){
+element("p","Deine Geschichte beginnt jetzt.",view);
+}
+state.logs.forEach(l=>{
+const c=card(view);
+element("strong",l.text,c);
+element("p",l.date,c);
+});
+}
+}
+render();
+</script>
+</body>
+</html>
+
