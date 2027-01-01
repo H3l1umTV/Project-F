@@ -4671,5 +4671,409 @@ window.addEventListener("hashchange",importSteps);
 })();
 </script>  
 
+<style>
+.pf24-journal{margin-top:14px;padding:12px 12px 4px;background:linear-gradient(90deg,#18121f,#382a4a 4%,#17121f 8%,#17121f 92%,#382a4a 96%,#18121f);border:3px solid #3e2d55;border-top:9px solid #60477c;border-radius:10px;box-shadow:inset 0 0 20px #000b}
+.pf24-jrow{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));align-items:end;gap:4px;padding:12px 5px 0;border-bottom:10px solid #49345f;min-height:110px}
+.pf24-jbook{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 1px;min-width:0;width:100%;height:100px;border:1px solid #8965b6;border-radius:4px 4px 2px 2px;color:#e8dcff;background:linear-gradient(90deg,#241a38,#533c74 22%,#392951 85%,#21172e);box-shadow:2px 1px 5px #0008;font-size:12px;font-weight:700;transition:transform .15s}
+.pf24-jbook:before,.pf24-jbook:after{content:"";position:absolute;left:8%;right:8%;height:1px;background:#a98bc3}
+.pf24-jbook:before{top:7px}.pf24-jbook:after{bottom:7px}
+.pf24-jbook span{font-size:15px}
+.pf24-jbook.pf24-locked{background:linear-gradient(90deg,#1d1928,#30283d,#221b2c);border-color:#483b58;color:#9e90b3}
+.pf24-jbook.pf24-missed{background:#27202e;border-color:#51425e;color:#b29cbd}
+.pf24-jbook.pf24-current{border:2px solid #dfb4ff;box-shadow:0 0 12px #9f66ff77}
+.pf24-jbook.pf24-written{background:linear-gradient(90deg,#2c1e49,#7551a5,#362453);border-color:#c5a1f2;color:#fff}
+.pf24-jbook:hover,.pf24-jbook:focus-visible{transform:translateY(-5px);outline:2px solid #c69fff}
+.pf24-jtext{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin-bottom:12px}
+.pf24-jlabel{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#c5b7d9}
+.pf24-step-card{margin-top:15px;background:linear-gradient(135deg,#242039,#171827 80%);border-color:#52416e}
+.pf24-step-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pf24-step-stat{padding:12px;background:#141322;border:1px solid #3a3150;border-radius:10px}
+.pf24-weekchart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0;align-items:end}
+.pf24-chart-col{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;font-size:10px}
+.pf24-chart-track{height:94px;width:75%;max-width:45px;display:flex;align-items:end;background:#191626;border-radius:4px}
+.pf24-chart-fill{width:100%;background:linear-gradient(0deg,#563a95,#b89aff);border-radius:4px;min-height:0}
+.pf24-filter{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.pf24-rankgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.pf24-rankitem{text-align:center;border:1px solid #403a57;border-radius:9px;padding:8px 2px;background:#171523}
+.pf24-rankitem strong{display:block;font-size:21px}
+.pf24-rankitem.current{border-color:#d6b7ff;background:#35274a}
+.pf24-rankitem.locked{opacity:.62}
+.avatar[data-rank=F]{--coat:#242432;--armor:#555266}
+.avatar[data-rank=SS]{--coat:#151126;--armor:#c9afff;--accent:#d9b2ff}
+.avatar[data-rank=SSS]{--coat:#24101f;--armor:#eaa4c8;--accent:#ff8bc0}
+.avatar[data-rank=Z]{--coat:#140f29;--armor:#ffe5a0;--accent:#fff1b7}
+.avatar[data-rank=SS] svg{filter:drop-shadow(0 0 13px #b58aff)}
+.avatar[data-rank=SSS] svg{filter:drop-shadow(0 0 15px #f184c4)}
+.avatar[data-rank=Z] svg{filter:drop-shadow(0 0 18px #ffcf75)}
+.rank[data-pf24-rank=SS]{color:#dfc4ff}
+.rank[data-pf24-rank=SSS]{color:#ff95c9}
+.rank[data-pf24-rank=Z]{color:#ffe49e;text-shadow:0 0 12px #ffba62}
+@media(max-width:600px){
+.pf24-jrow{grid-template-columns:repeat(7,minmax(0,1fr));min-height:103px;padding:8px 2px 0;gap:4px}
+.pf24-jbook{height:90px;font-size:10px}
+.pf24-journal{padding:6px 6px 4px}
+.pf24-step-stat{padding:8px}
+.pf24-rankgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.pf24-jbook{transition:none}}
+</style>
+<script>
+(function(){
+"use strict";
+if(typeof state==="undefined"||!window.pf23Installed||window.pf24Installed)return;
+window.pf24Installed=true;
+
+/* Migration: keine vorhandenen XP oder persönlichen Einträge löschen. */
+const bossSeeds=[
+{id:"pf24-pc",n:"PC fertig bauen",desc:"Das eigene weiße Gaming- und Streaming-Build vollständig zusammenbauen und erfolgreich in Betrieb nehmen.",target:1,unit:"abgeschlossen",xp:500,progress:0,complete:false},
+{id:"pf24-license",n:"Führerschein",desc:"Führerschein erfolgreich erwerben. Fortschritt bis zur bestandenen praktischen Prüfung selbst dokumentieren.",target:1,unit:"abgeschlossen",xp:500,progress:0,complete:false}
+];
+function migrate24(s){
+if(!s.pf24||typeof s.pf24!=="object")s.pf24={};
+const p=s.pf24;
+if(!p.steps||typeof p.steps!=="object"||Array.isArray(p.steps))p.steps={};
+if(!Array.isArray(p.unlocked))p.unlocked=[];
+for(const [key,value] of Object.entries(p.steps)){
+if(!validDay(key)||!value||!Number.isInteger(value.count)||value.count<0||value.count>200000)delete p.steps[key];
+}
+if(!p.migrated){
+p.archivedMonthly=Array.isArray(s.pf21.monthly)?copy(s.pf21.monthly):[];
+s.pf21.monthly=[];
+s.pf22.bosses=s.pf22.bosses||[];
+bossSeeds.forEach(b=>{
+if(!s.pf22.bosses.some(x=>x.id===b.id||String(x.n).trim().toLowerCase()===b.n.toLowerCase()))s.pf22.bosses.push({...b});
+});
+p.migrated=true;
+}
+if(s.pf21.monthly.length)s.pf21.monthly=[];
+return s;
+}
+function validDay(s){
+if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+const d=new Date(s+"T12:00:00");
+return !isNaN(d)&&dateKey(d)===s;
+}
+const oldNormalize24=normalize;
+normalize=s=>migrate24(oldNormalize24(s));
+state=migrate24(state);save();
+
+/* F bis Z; die XP-Berechnung und Level 1 bis 1000 bleiben erhalten. */
+const newRanks=["F","E","D","C","B","A","S","SS","SSS","Z"];
+const newLevels=[1,5,15,30,50,75,100,200,500,1000];
+const newOutfits=["Abgetragene Kleidung","Rekrutenmantel","Lederausrüstung","Leichte Kampfrüstung","Dunkler Schwertkämpfer","Elite-Hunter","Schattenlegende","Astral-Hunter","Eclipse-Hunter","Z – Ewiger Souverän"];
+ranks.splice(0,ranks.length,...newRanks);
+rankLevels.splice(0,rankLevels.length,...newLevels);
+outfits.splice(0,outfits.length,...newOutfits);
+
+/* Bestehende Pixelgrafik auf zehn Ränge abbilden, inklusive neuer Endgame-Farben. */
+const originalAvatar24=avatar;
+avatar=function(parent,r=rank(),animate=false){
+const stage={F:"F",E:"F",D:"E",C:"D",B:"C",A:"B",S:"A",SS:"A",SSS:"A",Z:"A"}[r]||"F";
+const a=originalAvatar24(parent,stage,animate);
+a.dataset.rank=r;
+const svg=a.querySelector("svg");
+if(svg)svg.setAttribute("aria-label","Ren, Rang "+r);
+return a;
+};
+const baseDashboard24=dashboard;
+dashboard=function(v){
+baseDashboard24(v);
+const card=Array.from(v.querySelectorAll("section")).find(c=>c.querySelector("h2")?.textContent==="Nächster Rang");
+if(card){
+card.replaceChildren();
+heading(card,"Nächster Rang");
+const t=tier();
+if(t<ranks.length-1){
+el("div","goal-value",ranks[t+1]+"-Rang",card);
+el("p","muted","Level "+rankLevels[t+1]+" · "+outfits[t+1],card);
+bar(card,lvl()-rankLevels[t],rankLevels[t+1]-rankLevels[t]);
+}else el("div","goal-value","Z · Maximalrang",card);
+}
+const c=block(v,"card pf24-step-card");
+heading(c,"Heute unterwegs");
+el("div","goal-value",state.pf24.steps[dateKey()]?fmt(state.pf24.steps[dateKey()].count)+" Schritte":"Noch kein Schrittwert",c);
+btn("Schrittetagebuch",()=>showPage("steps24"),c,"btn primary");
+};
+
+/* Wochenbuch-Regal: 52 Sonntage der Saison 2027, alte Wochen weiterhin zugänglich. */
+function journalShelf24(v){
+const currentBtn=Array.from(v.querySelectorAll("button")).find(b=>["Diese Woche bearbeiten","Wochenbuch öffnen"].includes(b.textContent));
+const priorEdits=new Map();
+Array.from(v.querySelectorAll("section")).forEach(c=>{
+const title=c.querySelector("h2")?.textContent||"";
+const m=title.match(/^Woche ab (\d{4}-\d{2}-\d{2})/);
+const b=Array.from(c.querySelectorAll("button")).find(b=>b.textContent==="Eintrag bearbeiten");
+if(m&&b)priorEdits.set(m[1],b);
+});
+const entries=state.pf21.journal;
+const byWeek=new Map(entries.map(e=>[e.week,e]));
+const all=[];
+for(let i=0;i<52;i++){
+const sunday=new Date(2027,0,3+i*7,12);
+const key=weekKey(sunday);
+all.push({key,day:dateKey(sunday),number:i+1});
+}
+const keys=new Set(all.map(x=>x.key));
+const extra=entries.filter(e=>!keys.has(e.week)).map(e=>({key:e.week,day:e.day||e.week,number:null}));
+v.replaceChildren();
+const c=block(v);
+heading(c,"Mein Wochenbuch · 2027");
+const written=all.filter(w=>byWeek.has(w.key)).length;
+el("div","goal-value",written+" / 52 Wochen",c);
+bar(c,written,52);
+el("p","muted","Jeden Sonntag öffnet sich ein neues Wochenbuch. Gespeicherte Einträge kannst du jederzeit lesen und bearbeiten.",c);
+if(currentBtn&&!currentBtn.disabled)btn(currentBtn.textContent,()=>currentBtn.onclick(),c,"btn primary").style.marginTop="10px";
+const search=el("input","",null,c);
+search.placeholder="Einträge durchsuchen";
+search.setAttribute("aria-label","Wochenbucheinträge suchen");
+search.style.marginTop="12px";
+const legend=el("div","pf24-jlabel",null,c);
+["✦ Geschrieben","◇ Offen","· Noch gesperrt / verpasst"].forEach(x=>el("span","",x,legend));
+const shelf=el("div","pf24-journal",null,v);
+function openBook(w,e){
+const d=$( "dialog");
+if(d.open)d.close();
+d.replaceChildren();
+el("small","eyebrow",w.number?"WOCHENBUCH "+String(w.number).padStart(2,"0"):"ARCHIV",d);
+el("h2","",w.number?"Woche "+w.number+" · "+w.day:w.key,d);
+if(e){
+el("p","muted",["","Sehr schwierig","Schwierig","Durchwachsen","Gut","Sehr gut"][Number(e.mood)]||"",d);
+[["Das lief gut",e.good],["Emotionen",e.emotions],["Was ich verbessern möchte",e.better],["Nächste Woche",e.next]].forEach(([label,value])=>{
+if(value){el("small","eyebrow",label,d);el("p","pf24-jtext",value,d)}
+});
+const edit=priorEdits.get(w.key);
+if(edit)btn("Eintrag bearbeiten",()=>{d.close();edit.onclick()},d,"btn primary");
+}else if(w.key===weekKey()&&currentBtn&&!currentBtn.disabled){
+el("p","muted","Dein Wochenbuch ist heute verfügbar.",d);
+btn("Eintrag schreiben",()=>{d.close();currentBtn.onclick()},d,"btn primary");
+}else{
+el("p","muted",w.day>dateKey()?"Dieses Buch öffnet sich am "+w.day+".":"Für diese Woche ist kein Eintrag gespeichert.",d);
+}
+btn("Schließen",()=>d.close(),d,"btn");
+d.showModal();
+}
+function draw(){
+shelf.replaceChildren();
+const query=search.value.trim().toLowerCase();
+const slots=[...all,...extra].filter(w=>{
+const e=byWeek.get(w.key);
+return !query||!!e&&[w.key,e.good,e.emotions,e.better,e.next].join(" ").toLowerCase().includes(query);
+});
+const cols=window.innerWidth<=600?7:13;
+for(let i=0;i<slots.length;i+=cols){
+const row=el("div","pf24-jrow",null,shelf);
+slots.slice(i,i+cols).forEach(w=>{
+const e=byWeek.get(w.key),isCurrent=w.key===weekKey();
+const status=e?"pf24-written":isCurrent?"pf24-current":w.day<dateKey()?"pf24-missed":"pf24-locked";
+const b=btn("",()=>openBook(w,e),row,"pf24-jbook "+status);
+el("strong","",w.number?String(w.number).padStart(2,"0"):"Alt",b);
+el("span","",e?"✦":isCurrent?"◇":"·",b);
+b.title=(w.number?"Woche "+w.number:"Archiv")+" · "+w.day;
+b.setAttribute("aria-label",b.title+(e?" · geschrieben":" · ohne Eintrag"));
+});
+}
+if(!slots.length)el("p","muted","Keine passenden Einträge.",shelf);
+}
+search.oninput=draw;draw();
+}
+
+/* Schritte: Tages-Gesamtwerte, keine Doppelzählung beim erneuten Import. */
+function setSteps(day,count,source="manuell"){
+if(!validDay(day)||day>dateKey()||!Number.isInteger(count)||count<0||count>200000)return false;
+state.pf24.steps[day]={count,source,updated:new Date().toISOString()};
+return true;
+}
+function stepEntries(){return Object.entries(state.pf24.steps).sort((a,b)=>a[0].localeCompare(b[0]))}
+function stepTotal(){return stepEntries().reduce((s,[,v])=>s+v.count,0)}
+function editSteps(day=dateKey()){
+const old=state.pf24.steps[day];
+const {d,f}=modal("Schritte erfassen");
+const date=field(f,"Datum",day,"date");date.max=dateKey();date.required=true;
+const amount=field(f,"Gesamtschritte des Tages",old?.count??"","number");
+amount.min=0;amount.max=200000;amount.step=1;amount.required=true;
+el("p","muted","Trage den Tagesgesamtwert aus Apple Health ein. Ein erneuter Eintrag ersetzt den alten Wert.",f);
+modalFooter(d,f,()=>{
+if(amount.value===""||!setSteps(date.value,Number(amount.value))){notify("Bitte einen gültigen Tageswert eingeben.");return}
+d.close();save();render();notify("Schritte gespeichert");
+},old?()=>{if(confirm("Diesen Schrittwert löschen?")){delete state.pf24.steps[day];d.close();save();render()}}:null);
+}
+function stepsPage(v){
+const c=block(v,"card pf24-step-card");
+heading(c,"Schrittetagebuch");
+const today=state.pf24.steps[dateKey()];
+el("div","goal-value",today?fmt(today.count):"–",c);
+el("p","muted","Schritte heute",c);
+btn(today?"Tageswert aktualisieren":"Schritte eintragen",()=>editSteps(),c,"btn primary");
+const entries=stepEntries();
+const grid=el("div","pf24-step-grid",null,c);
+for(const [label,value] of [["Gesamtschritte",fmt(stepTotal())],["Erfasste Tage",String(entries.length)]]){
+const a=el("div","pf24-step-stat",null,grid);el("small","",label,a);el("div","goal-value",value,a);
+}
+heading(c,"Letzte 7 Tage");
+const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {day:dateKey(d),label:d.toLocaleDateString("de-DE",{weekday:"short"})}});
+const max=Math.max(1,...dates.map(d=>state.pf24.steps[d.day]?.count||0));
+const chart=el("div","pf24-weekchart",null,c);
+dates.forEach(d=>{
+const value=state.pf24.steps[d.day]?.count;
+const col=el("div","pf24-chart-col",null,chart);
+el("small","",value===undefined?"–":fmt(value),col);
+const track=el("div","pf24-chart-track",null,col);
+const fill=el("div","pf24-chart-fill",null,track);fill.style.height=((value||0)/max*100)+"%";
+el("small","",d.label,col);
+});
+const h=block(v);h.style.marginTop="15px";heading(h,"Verlauf");
+entries.slice().reverse().forEach(([day,e])=>{
+const row=el("div","row log",null,h);
+const a=el("div","",null,row);
+el("strong","",day+" · "+fmt(e.count)+" Schritte",a);
+el("small","muted",e.source==="kurzbefehl"?"Kurzbefehle-Import":"Manuell",a);
+btn("Bearbeiten",()=>editSteps(day),row,"btn ghost");
+});
+if(!entries.length)el("p","muted","Noch keine Einträge.",h);
+const help=block(v);help.style.marginTop="15px";heading(help,"Apple Health & Kurzbefehle");
+el("p","muted","Die Web-App hat keinen direkten Zugriff auf Apple Health. Übertrage den Tagesgesamtwert manuell oder lasse einen eigenen iPhone-Kurzbefehl eine Import-URL öffnen.",help);
+const base=location.href.split("#")[0].split("?")[0];
+el("p","pf24-jtext",base+"#pfsteps=1234&day="+dateKey(),help);
+el("p","muted","Ersetze 1234 und das Datum durch den tatsächlichen Tagesgesamtwert und das Datum. Der Import wird vor dem Speichern bestätigt; er ersetzt den bisherigen Tageswert. Kein automatischer Hintergrundabgleich.",help);
+}
+function importSteps(){
+const p=new URLSearchParams(location.hash.slice(1));
+if(!p.has("pfsteps"))return;
+const raw=p.get("pfsteps"),day=p.get("day")||dateKey();
+history.replaceState(null,"",location.pathname+location.search);
+if(!/^\d+$/.test(raw)||!validDay(day)||day>dateKey()||Number(raw)>200000){notify("Ungültiger Schritte-Import");return}
+if(confirm(fmt(Number(raw))+" Schritte für "+day+" übernehmen? Der bisherige Tageswert wird ersetzt.")){
+setSteps(day,Number(raw),"kurzbefehl");save();showPage("steps24");notify("Schritte importiert");
+}
+}
+
+/* Neue Erfolge (Titel) und Rangkorrektur. */
+const previousAchieved24=achieved;
+const newDefs=[];
+function def(n,d,rarity,test,secret=false){newDefs.push({n,d,rarity,test,secret})}
+const goal=id=>state.goals.find(g=>g.id===id)?.v||0;
+const dailyCount=()=>Object.keys(state.done).filter(k=>state.tasks.some(t=>t.type==="daily"&&k.startsWith(t.id+"@"))).length;
+const journals=()=>state.pf21.journal.length;
+const books=()=>Math.max(goal("books"),state.pf21.books.length);
+const gyms=()=>goal("gym");
+const bosses=()=>state.pf22.bosses.filter(b=>b.complete).length;
+const moodDays=()=>new Set(state.pf22.moods.map(m=>m.day)).size;
+[
+[5,"First Evolution","common"],[10,"Rising Hunter","common"],[25,"Night Walker","rare"],[50,"Ascendant","rare"],[100,"Centurion","epic"],[150,"Beyond the Gate","epic"],[300,"Unbroken Path","legendary"],[500,"Halfway to Eternity","mythic"],[750,"Near Infinity","mythic"]
+].forEach(([x,n,r])=>def(n,"Level "+x+" erreicht",r,()=>lvl()>=x));
+[
+["F","The Beginning","common"],["E","Initiate","common"],["D","Apprentice","common"],["C","Adept","rare"],["A","Overlord","epic"],["SS","Astral Sovereign","legendary"],["SSS","Eclipse Sovereign","mythic"],["Z","The Eternity","mythic"]
+].forEach(([r,n,rar])=>def(n,"Rang "+r+" erreicht",rar,()=>tier()>=ranks.indexOf(r)));
+[
+[3,"Paper Trail","common"],[10,"Chapter Master","rare"],[15,"Living Library","epic"],[20,"The Archivist","legendary"]
+].forEach(([x,n,r])=>def(n,x+" Bücher gelesen",r,()=>books()>=x));
+[
+[25,"Steel Resolve","rare"],[50,"Forged in Iron","epic"],[100,"Iron Century","legendary"],[150,"The Forge","legendary"],[250,"Titan","mythic"]
+].forEach(([x,n,r])=>def(n,x+" Gym-Einheiten dokumentiert",r,()=>gyms()>=x));
+[
+[1,"First Reflection","common"],[12,"Mirror Keeper","rare"],[26,"Half a Year of Growth","epic"],[40,"The Reflector","legendary"],[52,"Year of Reflection","mythic"]
+].forEach(([x,n,r])=>def(n,x+" Wochenbucheinträge",r,()=>journals()>=x));
+[
+[10,"Routine Rising","common"],[50,"Silent Discipline","rare"],[100,"Discipline Ascendant","epic"],[250,"The Consistent","legendary"],[500,"Daily Dynasty","mythic"]
+].forEach(([x,n,r])=>def(n,x+" tägliche Quests abgeschlossen",r,()=>dailyCount()>=x));
+[
+[30,"Clear Skies","rare"],[90,"Freedom Seeker","epic"],[180,"Free Spirit","legendary"],[365,"A Year of Freedom","mythic"]
+].forEach(([x,n,r])=>def(n,x+" rauchfreie Tage",r,()=>goal("smoke")>=x));
+[
+[1,"Pathfinder","common"],[7,"Walking Chronicle","rare"],[30,"Footprints","epic"],[100,"Long Road","legendary"]
+].forEach(([x,n,r])=>def(n,x+" Tage mit Schritte-Eintrag",r,()=>stepEntries().length>=x));
+[
+[10000,"Ten Thousand Footprints","common"],[100000,"The Wanderer","rare"],[500000,"Wayfarer","epic"],[1000000,"Million Miles of Will","legendary"]
+].forEach(([x,n,r])=>def(n,fmt(x)+" Schritte insgesamt erfasst",r,()=>stepTotal()>=x));
+def("Machine Awakening","Boss PC fertig bauen abgeschlossen","epic",()=>state.pf22.bosses.some(b=>b.complete&&(b.id==="pf24-pc"||b.n==="PC fertig bauen")));
+def("License to Explore","Boss Führerschein abgeschlossen","epic",()=>state.pf22.bosses.some(b=>b.complete&&(b.id==="pf24-license"||b.n==="Führerschein")));
+def("Double Conqueror","Zwei Boss-Quests abgeschlossen","legendary",()=>bosses()>=2,true);
+def("Inner Compass","14 Tage im Emotionskalender erfasst","epic",()=>moodDays()>=14,true);
+def("A Letter in Time","Drei Briefe an dein zukünftiges Ich","legendary",()=>state.pf22.letters.length>=3,true);
+def("The Balanced Path","Ein Buch, ein Wochenbucheintrag und ein Schritte-Eintrag","rare",()=>books()>0&&journals()>0&&stepEntries().length>0,true);
+achieved=function(){
+const list=previousAchieved24().map(a=>a.n==="Veteran"?{...a,ok:tier()>=ranks.indexOf("B")}:a.n==="Shadow Legend"?{...a,ok:tier()>=ranks.indexOf("S")}:a);
+const p=state.pf24;let changed=false;
+newDefs.forEach(a=>{
+if(a.test()&&!p.unlocked.includes(a.n)){p.unlocked.push(a.n);changed=true}
+list.push({...a,ok:p.unlocked.includes(a.n)});
+});
+if(changed)save();
+return list;
+};
+let filter24="all";
+function achievements24(v){
+const list=achieved(),c=block(v);
+heading(c,"Erfolge & Titel");
+const n=list.filter(a=>a.ok).length;
+el("div","goal-value",n+" / "+list.length,c);
+bar(c,n,list.length);
+const filters=el("div","pf24-filter",null,c);
+[["all","Alle"],["open","Offen"],["done","Erreicht"],["rare","Selten+"],["secret","Geheim"]].forEach(([key,label])=>btn(label,()=>{filter24=key;render()},filters,"btn"+(filter24===key?" primary":"")));
+const grid=el("div","grid achieve-grid",null,v);grid.style.marginTop="15px";
+list.filter(a=>filter24==="all"||filter24==="open"&&!a.ok||filter24==="done"&&a.ok||filter24==="rare"&&(!a.secret||a.ok)&&["rare","epic","legendary","mythic"].includes(a.rarity)||filter24==="secret"&&a.secret).forEach(a=>{
+const hidden=a.secret&&!a.ok;
+const item=block(grid,"card achievement"+(a.ok?" unlocked":"")+(hidden?" pf22-secret":""));
+el("div","medal",a.ok?"♜":"◇",item);
+const detail=el("div","",null,item);
+el("h3","",hidden?"Geheimer Erfolg":a.n,detail);
+el("p","pf22-rarity pf22-"+(hidden?"common":a.rarity||"common"),hidden?"Unbekannt":a.rarity||"common",detail);
+el("p","muted",hidden?"Voraussetzung noch verborgen.":a.d,detail);
+if(!hidden){const b=btn(state.profile.title===a.n&&a.ok?"Aktiv":"Titel verwenden",()=>change(()=>state.profile.title=a.n,"Titel aktiviert"),detail,"btn");b.disabled=!a.ok||state.profile.title===a.n;b.style.marginTop="8px"}
+});
+}
+achievementsPage=achievements24;
+
+/* Navigation: Monatsquests entfernen, Schritte unter Archiv. */
+if(!pages.some(p=>p[0]==="steps24"))pages.splice(pages.length-1,0,["steps24","◇","Schritte"]);
+const priorRender24=render;
+render=function(){
+if(page==="steps24"){
+$("page-title").textContent="Schrittetagebuch";
+$("date-label").textContent=new Date().toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})+" · 2027";
+const v=$("view");v.replaceChildren();stepsPage(v);
+const nav=$("nav");nav.replaceChildren();
+[["dashboard","⌂","Start"],["quests","◇","Quests"],["growth","✧","Hunter"],["archive","▤","Archiv"],["settings","⚙","Setup"]].forEach(([id,ico,label])=>{
+const b=btn("",()=>{showPage(id);if(id==="growth"){const t=Array.from($("view").querySelectorAll(".pf22-tabs button")).find(b=>b.textContent==="Charakter-Editor");if(t)t.click()}},nav,id==="archive"?"active":"");
+el("span","pf23-navicon",ico,b);el("span","",label,b);b.setAttribute("aria-label",label);if(id==="archive")b.setAttribute("aria-current","page");
+});
+return;
+}
+priorRender24();
+const v=$("view");
+if(page==="journal"){
+journalShelf24(v);
+const back=btn("‹ Archiv",()=>showPage("archive"),v,"btn");v.insertBefore(back,v.firstChild);
+}
+if(page==="archive"){
+const grid=v.querySelector(".pf23-archive");
+if(grid){
+const b=btn("",()=>showPage("steps24"),grid,"pf23-link");
+el("span","pf23-navicon","◇",b);el("strong","","Schritte",b);el("small","","Tageswerte und Verlauf",b);
+}
+}
+if(page==="quests"){
+const row=v.querySelector(".pf23-subnav");if(row)row.remove();
+}
+if(page==="extras"&&v.querySelector(".pf21-tabs button.active")?.textContent==="Monatsquests"){
+/* Alte interne Registerkarte für die Navigation behalten, aber nicht mehr anzeigen. */
+Array.from(v.children).filter(x=>!x.classList.contains("pf21-tabs")).forEach(x=>x.remove());
+const c=block(v);heading(c,"Monatsquests entfernt");btn("Zu den Quests",()=>showPage("quests"),c,"btn primary");
+}
+if(page==="inventory"){
+const c=block(v);heading(c,"Rangübersicht");
+const g=el("div","pf24-rankgrid",null,c);
+ranks.forEach((r,i)=>{
+const item=el("div","pf24-rankitem"+(i===tier()?" current":i>tier()?" locked":""),null,g);
+el("strong","",r,item);el("small","","Lv. "+rankLevels[i],item);
+});
+}
+v.querySelectorAll(".rank").forEach(e=>e.dataset.pf24Rank=rank());
+};
+render();
+importSteps();
+window.addEventListener("hashchange",importSteps);
+})();
+</script>
 </body>
 </html>
