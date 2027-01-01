@@ -3902,6 +3902,369 @@ render();
 })();
 </script>
 
+<style>
+.pf21-tabs,.pf22-tabs{display:none!important}
+.hero .avatar.pf23-ren svg{height:170px}
+@media(max-width:600px){.hero .avatar.pf23-ren svg{height:145px}}
+.pf23-subnav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 15px}
+.pf23-subnav .active{background:#7854ca;color:white}
+.pf23-navicon{font-size:17px;width:22px;display:inline-block;text-align:center}
+.pf23-archive{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pf23-link{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;min-height:110px;padding:17px;background:#19192b;border:1px solid #3b3155;border-radius:12px}
+.pf23-link strong{font-size:16px;color:#e3d5ff}.pf23-link small{line-height:1.4}.pf23-link:hover{border-color:#ad91ff}
+.pf23-bubble{position:relative;display:block;width:100%;max-width:180px;padding:9px 10px;margin-bottom:8px;color:#eee6ff;background:#302348;border:1px solid #8261bd;border-radius:12px;font:12px/1.35 system-ui;text-align:center;box-shadow:0 4px 20px #0005}
+.pf23-bubble:after{content:"";position:absolute;bottom:-6px;left:50%;width:10px;height:10px;background:#302348;border-right:1px solid #8261bd;border-bottom:1px solid #8261bd;transform:rotate(45deg)}
+.pf23-bubble span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.avatar.pf23-ren{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.avatar.pf23-ren svg{flex-shrink:0;height:170px}
+.pf23-modal{width:min(490px,calc(100% - 28px));border:1px solid #74559c;border-radius:19px;padding:24px;background:radial-gradient(ellipse at 75% 0%,#34234d,#171827 55%);color:#f4efff;box-shadow:0 20px 70px #0009;max-height:85vh;overflow:auto}
+.pf23-modal::backdrop{background:#05060bc9;backdrop-filter:blur(4px)}
+.pf23-quote{font-size:clamp(20px,4vw,27px);line-height:1.45;font-weight:650;letter-spacing:-.3px;margin:16px 0 22px}
+.pf23-modal .btn{width:100%;margin-top:10px}
+.pf23-shelf{padding:14px 14px 5px;background:linear-gradient(90deg,#18131f,#30223d 7%,#17121e 12%,#17121e 88%,#30223d 93%,#18131f);border:3px solid #38274f;border-top:9px solid #55406c;border-radius:9px;box-shadow:inset 0 0 20px #000b,0 6px 24px #0005;margin-top:15px}
+.pf23-shelfrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:5px;padding:12px 8px 0;min-height:142px;border-bottom:10px solid #49345f;box-shadow:0 5px 0 #21172e}
+.pf23-spine{position:relative;min-width:0;height:116px;background:linear-gradient(90deg,#0004 0%,transparent 12%,var(--book) 18%,var(--book) 84%,#0005 100%);border:1px solid #a48bc24d;border-radius:4px 4px 2px 2px;color:#f5eefe;display:flex;align-items:center;justify-content:center;padding:8px 3px;box-shadow:3px 1px 5px #0008;transition:transform .18s ease}
+.pf23-spine:before,.pf23-spine:after{content:"";position:absolute;left:10%;right:10%;height:2px;background:#cdb6e76b}.pf23-spine:before{top:7px}.pf23-spine:after{bottom:7px}
+.pf23-spine span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:92px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700}
+.pf23-spine:hover,.pf23-spine:focus-visible{transform:translateY(-8px);outline:2px solid #c69fff}
+.pf23-emptybook{height:100px;border:1px dashed #51406444;border-radius:4px}
+.pf23-bookmeta{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+@media(min-width:1000px){.pf23-shelfrow{grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}.pf23-spine{height:135px}.pf23-shelfrow{min-height:160px}.pf23-spine span{font-size:14px;max-height:110px}}
+@media(max-width:600px){.pf23-archive{grid-template-columns:repeat(2,minmax(0,1fr))}.pf23-link{min-height:105px;padding:13px}.pf23-navicon{display:block;width:auto}.nav{justify-content:space-around;overflow-x:hidden}.nav button{flex:1;min-width:0}.nav button .pf23-navicon{font-size:18px}.pf23-shelf{padding:7px 5px 4px}.pf23-shelfrow{gap:4px;padding:10px 4px 0;min-height:112px}.pf23-spine{height:100px}.pf23-spine span{max-height:77px;font-size:10px}.pf23-emptybook{height:80px}.avatar.pf23-ren svg{height:145px}.pf23-bubble{font-size:10px;padding:6px 5px}}
+@media(prefers-reduced-motion:reduce){.pf23-spine{transition:none}}
+</style>
+<script>
+(function(){
+"use strict";
+if(typeof state==="undefined"||window.pf23Installed)return;
+window.pf23Installed=true;
 
+/* Migration: Wochenbuch bleibt, doppelte Jahresquest wird archiviert. */
+function migrate23(s){
+if(!s.pf23)s.pf23={};
+const p=s.pf23;
+if(!p.migrated){
+const g=s.goals.find(x=>x.id==="reflection"||x.n==="Emotionale Entwicklung");
+if(g){
+p.archivedReflection={...g};
+const xp=g.v/g.t*(g.type==="main"?1980:300);
+if(xp>0)s.done["pf23-reflection-legacy"]={xp,day:dateKey(),name:"Archivierte Reflexions-XP"};
+s.goals=s.goals.filter(x=>x!==g);
+}
+p.migrated=true;
+}
+if(!p.lastReminder)p.lastReminder="";
+return s;
+}
+const oldNormalize=normalize;
+normalize=s=>migrate23(oldNormalize(s));
+state=migrate23(state);save();
+
+/* 72 eigene Grundgedanken x 6 Abschlusszeilen = 432 Tageskarten. */
+const quotes=[
+"Du musst nicht laut sein, um etwas Großes aufzubauen.",
+"Auch im Schatten wächst etwas, das eines Tages Licht findet.",
+"Dein nächster Schritt ist wichtiger als die Meinung fremder Menschen.",
+"Nicht jeder Sturm kommt, um dich aufzuhalten. Manche räumen deinen Weg frei.",
+"Es ist Stärke, seine Grenzen zu kennen und sie zu respektieren.",
+"Du bist nicht verpflichtet, die alte Version von dir zu bleiben.",
+"Manche Siege sieht niemand außer dir. Sie zählen trotzdem.",
+"Ein schwieriger Tag ist kein Urteil über dein ganzes Leben.",
+"Disziplin bedeutet, zu deinem eigenen Versprechen zurückzukehren.",
+"Deine Ruhe ist keine Schwäche. Sie ist Kontrolle.",
+"Du kannst erschöpft sein und trotzdem auf dem richtigen Weg.",
+"Veränderung beginnt oft dort, wo niemand applaudiert.",
+"Wer du morgen bist, entsteht aus den kleinen Entscheidungen von heute.",
+"Du brauchst keine perfekte Woche, um weiterzukommen.",
+"Stärke zeigt sich auch darin, einen Kampf bewusst nicht zu führen.",
+"Vergiss nicht, dass du mehr bist als deine Ergebnisse.",
+"Wenn der Weg dunkel wird, konzentriere dich auf den nächsten Schritt.",
+"Die Vergangenheit erklärt dich, aber sie bestimmt nicht jede Zukunft.",
+"Du darfst neu anfangen, ohne dich für den alten Weg zu verurteilen.",
+"Dein Wert hängt nicht von einem Punktestand ab.",
+"Nicht jeder Rückschlag ist ein Ende. Manchmal ist er eine Richtungsänderung.",
+"Du musst nicht jede Tür öffnen, nur weil jemand dahinter wartet.",
+"Ein klares Nein kann der Anfang von echtem Wachstum sein.",
+"Dein zukünftiges Ich braucht keine Ausreden, aber auch keine Selbstverachtung.",
+"Lass deine Taten sprechen, ohne deine Gefühle zu verschweigen.",
+"Du kannst den Wind nicht kontrollieren. Deine Richtung schon.",
+"Wer sich selbst versteht, gewinnt einen mächtigen Verbündeten.",
+"Baue etwas auf, das auch dann Bestand hat, wenn niemand zuschaut.",
+"Manchmal ist der mutigste Schritt, für einen Moment stehenzubleiben.",
+"Die stärkste Rüstung ist nicht Gleichgültigkeit, sondern Selbstvertrauen.",
+"Nicht die Geschwindigkeit entscheidet über deinen Weg, sondern deine Richtung.",
+"Ein leeres Kapitel ist keine Niederlage. Es ist Platz für eine neue Geschichte.",
+"Du kannst heute etwas besser machen, ohne gestern zu hassen.",
+"Stille Arbeit hat ihren eigenen Glanz.",
+"Du schuldest der Welt keine perfekte Fassade.",
+"Deine Entscheidungen dürfen sich verändern, wenn du mehr verstanden hast.",
+"Ein gutes Leben besteht nicht nur aus gewonnenen Kämpfen.",
+"Wer immer gegen sich selbst kämpft, vergisst schnell, wofür er kämpft.",
+"Heute ist eine Gelegenheit, nicht eine Prüfung.",
+"Auch eine kleine Gewohnheit kann eine große Geschichte verändern.",
+"Halte dein Wort dir selbst gegenüber, aber sei fair zu dir.",
+"Du darfst dir Ziele setzen, die niemand außer dir versteht.",
+"Selbstbeherrschung beginnt damit, zu merken, was in dir passiert.",
+"Die Nacht muss nicht verschwinden, damit du deinen Weg findest.",
+"Nicht jede Antwort verdient deine Energie.",
+"Ein ruhiger Kopf ist manchmal mächtiger als tausend Worte.",
+"Du musst nichts beweisen, um ein guter Mensch zu werden.",
+"Ein Schritt zurück kann dir den Raum für zwei Schritte nach vorne geben.",
+"Ein Fehler ist eine Information, keine Identität.",
+"Dein Fortschritt gehört dir, nicht den Zuschauern.",
+"Du musst nicht jeden Tag glänzen, um eine Zukunft zu bauen.",
+"Schaffe dir ein Leben, vor dem du nicht fliehen möchtest.",
+"Manche Türen bleiben geschlossen, damit du deine eigene bauen kannst.",
+"Deine besten Entscheidungen entstehen selten aus dem Bedürfnis, andere zu beeindrucken.",
+"Bleib dir treu, auch wenn du dadurch nicht jedem gefällst.",
+"Aus Geduld entsteht etwas, das schnelle Begeisterung nicht ersetzen kann.",
+"Du bist kein Gegner, den du besiegen musst. Du bist jemand, den du entwickeln kannst.",
+"Nicht jeder schwere Moment braucht eine sofortige Lösung.",
+"Dein Weg darf anders aussehen als der der anderen.",
+"Der Schatten hinter dir ist nicht größer als das Licht vor dir.",
+"Die Entscheidung, wieder aufzustehen, gehört allein dir.",
+"Du kannst wachsen, ohne härter gegen dich selbst zu werden.",
+"Nicht jede Lektion fühlt sich im Moment wie ein Gewinn an.",
+"Wenn du dich verirrst, orientiere dich neu. Der Weg ist nicht vorbei.",
+"Du bist stärker, wenn du Hilfe annehmen kannst.",
+"Ein ehrlicher Blick auf dich selbst ist keine Schwäche.",
+"Du hast Zeit, die Person zu werden, die du sein möchtest.",
+"Manche Kämpfe gewinnst du, indem du sie loslässt.",
+"Kein einzelner Tag kann all deine bisherigen Schritte auslöschen.",
+"Jeder gute Anfang braucht keinen epischen Moment.",
+"Dein Leben ist mehr als eine Liste offener Quests.",
+"Nicht alles, was dich weiterbringt, muss wehtun."
+];
+const closings=[
+"Heute reicht ein bewusster Schritt.",
+"Bleib ruhig. Geh in deinem Tempo.",
+"Du entscheidest, wie dein nächstes Kapitel aussieht.",
+"Vergiss dabei nicht, auf dich aufzupassen.",
+"Die Geschichte geht weiter.",
+"Mach es für dich, nicht für den Applaus."
+];
+function quoteIndex(){
+const d=new Date();
+return Math.max(0,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/86400000));
+}
+function dailyQuote(){
+const i=quoteIndex()% (quotes.length*closings.length);
+return quotes[i%quotes.length]+" "+closings[Math.floor(i/quotes.length)];
+}
+function overlay(id){
+let d=document.getElementById(id);
+if(!d){
+d=el("dialog","pf23-modal",null,document.body);
+d.id=id;
+}
+if(d.open)d.close();
+d.replaceChildren();
+return d;
+}
+function showQuote(){
+const d=overlay("pf23-quote-dialog");
+el("small","eyebrow","REN · GEDANKE DES TAGES",d);
+el("p","pf23-quote",dailyQuote(),d);
+btn("Weiter",()=>d.close(),d,"btn primary");
+d.showModal();
+}
+const oldHero=hero;
+hero=function(parent){
+oldHero(parent);
+const c=parent.lastElementChild||parent.children[parent.children.length-1];
+const a=c?.querySelector(".avatar");
+if(!a)return;
+a.classList.add("pf23-ren");
+const bubble=btn("",showQuote,a,"pf23-bubble");
+el("span","",dailyQuote(),bubble);
+a.insertBefore(bubble,a.firstChild);
+bubble.setAttribute("aria-label","Rens Gedanken des Tages öffnen");
+};
+
+/* Bücherregal: nutzt die bestehenden Buch- und Bearbeitungsfunktionen. */
+const colors=["#594279","#423258","#685084","#312d4c","#754968","#4a4569"];
+function showBook(book,edit){
+const d=overlay("pf23-book-dialog");
+el("small","eyebrow","MEIN BÜCHERREGAL",d);
+el("h2","",book.title,d);
+el("p","muted",(book.author?book.author+" · ":"")+(book.day||""),d);
+if(book.rating){
+el("p","", "★".repeat(clamp(num(book.rating),0,5))+"☆".repeat(5-clamp(num(book.rating),0,5)),d);
+}
+if(book.notes)el("p","pf23-bookmeta",book.notes,d);
+else el("p","muted","Keine Notizen hinterlegt.",d);
+if(edit){
+btn("Buch bearbeiten",()=>{d.close();edit.onclick()},d,"btn primary");
+}
+btn("Schließen",()=>d.close(),d,"btn");
+d.showModal();
+}
+function shelf(){
+const v=$("view");
+const tabs=v.querySelector(".pf21-tabs");
+const active=tabs?.querySelector("button.active");
+if(!active||active.textContent!=="Bücherregal")return;
+const sections=Array.from(v.querySelectorAll("section"));
+const header=sections.find(s=>s.querySelector("h2")?.textContent==="Mein Bücherregal");
+if(!header)return;
+const bookSections=sections.filter(s=>s!==header);
+const edits=bookSections.map(s=>
+Array.from(s.querySelectorAll("button")).find(b=>b.textContent==="Bearbeiten"));
+bookSections.forEach(s=>s.remove());
+const books=state.pf21?.books||[];
+const shelfRoot=el("div","pf23-shelf",null,v);
+const rows=Math.max(2,Math.ceil(books.length/6));
+for(let r=0;r<rows;r++){
+const row=el("div","pf23-shelfrow",null,shelfRoot);
+for(let col=0;col<6;col++){
+const i=r*6+col,book=books[i];
+if(!book){el("div","pf23-emptybook",null,row);continue}
+const b=btn("",()=>showBook(book,edits[i]),row,"pf23-spine");
+b.style.setProperty("--book",colors[i%colors.length]);
+b.style.height=(104+(i*17)%30)+"px";
+el("span","",book.title,b);
+b.setAttribute("aria-label","Buch öffnen: "+book.title);
+b.title=book.title;
+}
+}
+el("p","muted","Tippe auf einen Buchrücken, um Bewertung und Notizen zu öffnen.",v).style.marginTop="12px";
+}
+
+/* Reife: Fortschritt aus dem Wochenbuch statt einer zweiten Jahresquest. */
+const oldAchieved=achieved;
+achieved=function(){
+return oldAchieved().map(a=>a.n==="Clarity"?{
+...a,
+d:"10 Wochenbucheinträge",
+ok:a.ok||(state.pf23?.archivedReflection?.v||0)>=10||(state.pf21?.journal||[]).length>=10
+}:a);
+};
+const oldStats=statsPage;
+statsPage=function(v){
+oldStats(v);
+Array.from(v.querySelectorAll(".attribute")).filter(c=>c.querySelector("h3")?.textContent==="Reife").forEach(c=>c.remove());
+const c=block(v);
+c.style.marginTop="15px";
+heading(c,"Emotionale Entwicklung");
+const n=(state.pf21?.journal||[]).length;
+el("div","goal-value",n+" Wochenbucheinträge",c);
+el("p","muted","Deine Reflexionen bleiben im Wochenbuch.",c);
+btn("Wochenbuch öffnen",()=>showPage("journal"),c,"btn primary");
+};
+
+/* Einfachere Hauptnavigation: fünf Bereiche. */
+function goExtra(label){
+showPage("extras");
+const tab=Array.from($("view").querySelectorAll(".pf21-tabs button")).find(b=>b.textContent===label);
+if(tab)tab.click();
+}
+function goGrowth(label){
+showPage("growth");
+const tab=Array.from($("view").querySelectorAll(".pf22-tabs button")).find(b=>b.textContent===label);
+if(tab)tab.click();
+}
+function archivePage(v){
+const cards=[
+["▤","Wochenbuch","Deine wöchentlichen Rückblicke",()=>showPage("journal")],
+["▦","Kalender","Aktivitäten und Chronik",()=>showPage("calendar")],
+["♡","Emotionskalender","Stimmungen und Gedanken",()=>goGrowth("Emotionskalender")],
+["▥","Bücherregal","Deine gelesenen Bücher",()=>goExtra("Bücherregal")],
+["◆","Gym-Archiv","Trainingseinheiten und Notizen",()=>goExtra("Gym")],
+["♢","Gewicht","Dein Messwertverlauf",()=>goExtra("Gewicht")],
+["€","Finanzen","Deine Sparübersicht",()=>goExtra("Finanzen")],
+["✦","Meilensteine","Besondere Erinnerungen",()=>goExtra("Meilensteine")],
+["▧","Zeitkapsel","Briefe an dein zukünftiges Ich",()=>goGrowth("Zeitkapsel")],
+["◈","Wrapped","Dein Jahresrückblick",()=>goExtra("Wrapped")]
+];
+const grid=el("div","pf23-archive",null,v);
+cards.forEach(([icon,name,desc,action])=>{
+const b=btn("",action,grid,"pf23-link");
+el("span","pf23-navicon",icon,b);
+el("strong","",name,b);el("small","",desc,b);
+});
+}
+if(!pages.some(p=>p[0]==="archive"))pages.splice(pages.length-1,0,["archive","▤","Archiv"]);
+const earlierRender=render;
+function addSubnav(v,items){
+const row=el("div","pf23-subnav",null,v);
+v.insertBefore(row,v.firstChild);
+items.forEach(([label,action,active])=>btn(label,action,row,"btn"+(active?" active":"")));
+}
+render=function(){
+if(page==="archive"){
+$("page-title").textContent="Archiv";
+$("date-label").textContent=new Date().toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})+" · 2027";
+const v=$("view");v.replaceChildren();archivePage(v);
+}else earlierRender();
+
+const v=$("view");
+if(page==="extras")shelf();
+
+const extraActive=v.querySelector(".pf21-tabs button.active")?.textContent||"";
+const growthActive=v.querySelector(".pf22-tabs button.active")?.textContent||"";
+if(page==="extras"&&extraActive)$("page-title").textContent=extraActive;
+if(page==="growth"&&growthActive)$("page-title").textContent=growthActive;
+const archiveGroup=page==="archive"||page==="journal"||page==="calendar"||
+(page==="extras"&&!["Skilltree","Shop","Monatsquests"].includes(extraActive))||
+(page==="growth"&&["Emotionskalender","Zeitkapsel"].includes(growthActive));
+const questGroup=page==="quests"||(page==="extras"&&extraActive==="Monatsquests");
+const hunterGroup=!archiveGroup&&!questGroup&&["growth","stats","inventory","achievements","extras"].includes(page);
+const group=page==="dashboard"?"dashboard":questGroup?"quests":archiveGroup?"archive":hunterGroup?"growth":"settings";
+
+const nav=$("nav");nav.replaceChildren();
+[
+["dashboard","⌂","Start",()=>showPage("dashboard")],
+["quests","◇","Quests",()=>showPage("quests")],
+["growth","✧","Hunter",()=>goGrowth("Charakter-Editor")],
+["archive","▤","Archiv",()=>showPage("archive")],
+["settings","⚙","Setup",()=>showPage("settings")]
+].forEach(([id,ico,label,action])=>{
+const b=btn("",action,nav,id===group?"active":"");
+el("span","pf23-navicon",ico,b);
+el("span","",label,b);
+b.setAttribute("aria-label",label);
+if(id===group)b.setAttribute("aria-current","page");
+});
+
+if(hunterGroup){
+addSubnav(v,[
+["Charakter",()=>goGrowth("Charakter-Editor"),page==="growth"&&growthActive==="Charakter-Editor"],
+["Boss-Quests",()=>goGrowth("Boss-Quests"),page==="growth"&&growthActive==="Boss-Quests"],
+["Attribute",()=>showPage("stats"),page==="stats"],
+["Inventar",()=>showPage("inventory"),page==="inventory"],
+["Erfolge",()=>showPage("achievements"),page==="achievements"],
+["Skilltree",()=>goExtra("Skilltree"),extraActive==="Skilltree"],
+["Shop",()=>goExtra("Shop"),extraActive==="Shop"]
+]);
+}
+if(questGroup){
+addSubnav(v,[
+["Main / Daily / Weekly",()=>showPage("quests"),page==="quests"],
+["Monatsquests",()=>goExtra("Monatsquests"),extraActive==="Monatsquests"]
+]);
+}
+if(archiveGroup&&page!=="archive"){
+addSubnav(v,[["‹ Archiv",()=>showPage("archive"),false]]);
+}
+};
+
+/* Erinnerung in der geöffneten App — Hintergrund-Erinnerung über ChatGPT. */
+function checkEvening(){
+const d=new Date(),today=dateKey();
+if(d.getHours()===23&&d.getMinutes()>=30&&state.pf23.lastReminder!==today){
+state.pf23.lastReminder=today;save();
+notify("23:30 Uhr · Zeit für deinen Project-F-Tagesabschluss.");
+}
+}
+render();
+showQuote();
+setInterval(checkEvening,30000);
+document.addEventListener("visibilitychange",()=>{
+if(!document.hidden)checkEvening();
+});
+checkEvening();
+})();
+</script>
+  
 </body>
 </html>
