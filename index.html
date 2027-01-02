@@ -5409,5 +5409,203 @@ render();
 if(document.getElementById("pf23-quote-dialog")?.open)showQuote25();
 })();
 </script>
+
+<style>
+.pf26-summary{background:linear-gradient(135deg,#312247,#171827 80%);border-color:#6a4d91;margin-bottom:15px}
+.pf26-total{font-size:clamp(28px,5vw,41px);font-weight:850;font-variant-numeric:tabular-nums;color:#e5d3ff;margin:8px 0}
+.pf26-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.pf26-source{background:#1f1b30;border:1px solid #4d3e6c;border-radius:12px;padding:13px;text-align:left;min-width:0;display:grid;gap:6px;align-content:start}
+.pf26-source strong{overflow-wrap:anywhere;color:#f1e6ff;font-size:15px}
+.pf26-source .pf26-amount{font-weight:750;color:#cdb4fe;font-size:21px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pf26-source.active{border-color:#c3a5ff;background:#382955;box-shadow:0 0 15px #8f61db33}
+.pf26-heading{margin-top:15px}
+.pf26-new-source{margin-top:10px}
+.pf26-new-source[hidden]{display:none!important}
+.pf26-back{margin-bottom:15px}
+.pf26-list{margin-top:12px}
+.pf26-list .pf25-income-row{align-items:flex-start}
+@media(max-width:600px){.pf26-source{padding:10px}.pf26-source .pf26-amount{font-size:17px}}
+</style>
+<script>
+(function(){
+"use strict";
+if(typeof state==="undefined"||!window.pf25Installed||window.pf26Installed)return;
+window.pf26Installed=true;
+
+/* This update only reorganizes recorded income. Never restore or modify quests, XP, or progress. */
+const unassignedId="pf26-unassigned";
+const newSourceKey="__pf26_new_source__";
+const cleanName=s=>String(s||"").trim().replace(/\s+/g," ").slice(0,100);
+const nameKey=s=>cleanName(s).toLocaleLowerCase("de-DE");
+function sourceFor(s,name,id){
+const sources=s.pf26.sources;
+let found=id&&sources.find(x=>x.id===id);
+if(found)return found;
+const label=cleanName(name);
+if(!label){
+found=sources.find(x=>x.id===unassignedId);
+if(!found){found={id:unassignedId,name:"Nicht zugeordnet"};sources.push(found)}
+return found;
+}
+found=sources.find(x=>x.id!==unassignedId&&nameKey(x.name)===nameKey(label));
+if(!found){found={id:uid(),name:label};sources.push(found)}
+return found;
+}
+function migrate26(s){
+if(!s.pf26||typeof s.pf26!=="object")s.pf26={};
+if(!Array.isArray(s.pf26.sources))s.pf26.sources=[];
+for(const e of s.pf25.income){
+const source=sourceFor(s,e.source,e.sourceId);
+e.sourceId=source.id;
+/* Keep legacy source text for compatibility with the previous version. */
+}
+return s;
+}
+const oldNorm26=normalize;
+normalize=s=>migrate26(oldNorm26(s));
+state=migrate26(state);save();
+
+/* Separate archive page, with grouped totals and a reusable source picker. */
+const euro26=c=>(c/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const entries26=()=>state.pf25.income;
+const sources26=()=>state.pf26.sources;
+const cents26=e=>Number.isSafeInteger(e.cents)?e.cents:0;
+const total26=items=>items.reduce((sum,e)=>sum+cents26(e),0);
+const sortedSources26=()=>sources26().slice().sort((a,b)=>a.name.localeCompare(b.name,"de"));
+let currentSource26="all";
+function validDay26(s){
+if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)||s>dateKey())return false;
+const d=new Date(s+"T12:00:00");
+return !isNaN(d)&&dateKey(d)===s;
+}
+function editIncome26(entry,preferred){
+const {d,f}=modal(entry?"Einnahme bearbeiten":"Nebeneinkommen eintragen");
+const existing=sources26().find(x=>x.id===(entry?.sourceId||preferred));
+const selected=existing?.id||newSourceKey;
+const options=sortedSources26().map(x=>[x.id,x.name]);
+options.push([newSourceKey,"+ Neue Einnahmequelle"]);
+const source=selectField(f,"Woher kommt dein Nebeneinkommen?",options,selected);
+source.value=selected;
+const newName=field(f,"Name der neuen Einnahmequelle","","text");
+newName.maxLength=100;newName.placeholder="z. B. Streaming, YouTube, Aufträge";
+const newLabel=newName.parentElement||newName.parentNode;
+if(newLabel)newLabel.classList.add("pf26-new-source");
+function switchSource(){
+const isNew=source.value===newSourceKey;
+newName.required=isNew;
+if(newLabel)newLabel.hidden=!isNew;
+}
+source.onchange=switchSource;
+switchSource();
+const amount=field(f,"Eingenommener Betrag in €",entry?(entry.cents/100).toFixed(2):"","number");
+amount.min="0.01";amount.step="0.01";amount.max="100000000";amount.required=true;
+const date=field(f,"Datum",entry?.day||dateKey(),"date");date.max=dateKey();date.required=true;
+const notesLabel=el("label","","Notizen (optional)",f);
+const notes=el("textarea","pf25-notes",null,notesLabel);notes.value=entry?.notes||"";
+modalFooter(d,f,()=>{
+const raw=Number(amount.value),cents=Math.round(raw*100);
+if(!validDay26(date.value)||!Number.isSafeInteger(cents)||cents<=0||raw>100000000){notify("Bitte einen gültigen Betrag und ein Datum eingeben.");return}
+const isNew=source.value===newSourceKey;
+const label=cleanName(newName.value);
+if(isNew&&!label){notify("Bitte benenne die Einnahmequelle.");return}
+const existingSource=!isNew?sources26().find(x=>x.id===source.value):null;
+if(!isNew&&!existingSource){notify("Bitte wähle eine Einnahmequelle.");return}
+d.close();
+change(()=>{
+const selectedSource=isNew?sourceFor(state,label):existingSource;
+const record={cents,day:date.value,source:selectedSource.id===unassignedId?"":selectedSource.name,sourceId:selectedSource.id,notes:notes.value.trim()};
+if(entry)Object.assign(entry,record);
+else entries26().push({...record,id:uid()});
+if(currentSource26!=="all")currentSource26=selectedSource.id;
+},entry?"Einnahme aktualisiert":"Einnahme gespeichert");
+},entry?()=>{
+if(confirm("Diesen Einnahme-Eintrag löschen?")){
+d.close();
+change(()=>state.pf25.income=entries26().filter(x=>x.id!==entry.id),"Einnahme gelöscht");
+}
+}:null);
+}
+function incomePage26(v){
+btn("‹ Archiv",()=>showPage("archive"),v,"btn pf26-back");
+const summary=block(v,"card pf26-summary");
+heading(summary,"Nebeneinkommen");
+el("small","eyebrow","GESAMTEINNAHMEN",summary);
+el("div","pf26-total",euro26(total26(entries26())),summary);
+el("p","muted",entries26().length+" erfasste Einnahmen · "+sources26().filter(s=>s.id!==unassignedId).length+" Einnahmequellen",summary);
+btn("+ Einnahme",()=>editIncome26(null,currentSource26==="all"?null:currentSource26),summary,"btn primary").style.marginTop="12px";
+const group=block(v);
+heading(group,"Deine Einnahmequellen",r=>btn("Alle anzeigen",()=>{currentSource26="all";render()},r,"btn compact ghost"));
+const sourceGrid=el("div","pf26-sources",null,group);
+sortedSources26().forEach(src=>{
+const items=entries26().filter(x=>x.sourceId===src.id);
+if(src.id===unassignedId&&!items.length)return;
+const b=btn("",()=>{currentSource26=currentSource26===src.id?"all":src.id;render()},sourceGrid,"pf26-source"+(currentSource26===src.id?" active":""));
+el("strong","",src.name,b);
+el("span","pf26-amount",euro26(total26(items)),b);
+el("small","muted",items.length+" Einträge",b);
+b.setAttribute("aria-pressed",String(currentSource26===src.id));
+b.setAttribute("aria-label",src.name+" · "+euro26(total26(items)));
+});
+if(!sources26().length)el("p","muted","Deine erste Quelle legst du beim Erfassen einer Einnahme an.",group);
+const h=block(v,"card pf26-heading");
+const active=sources26().find(x=>x.id===currentSource26);
+heading(h,active?active.name+" · Verlauf":"Alle Einnahmen");
+if(active){
+btn("+ Einnahme für diese Quelle",()=>editIncome26(null,active.id),h,"btn primary").style.marginBottom="10px";
+}
+const list=el("div","pf26-list",null,h);
+const visible=entries26().filter(e=>currentSource26==="all"||e.sourceId===currentSource26).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)));
+if(!visible.length)el("p","muted","Noch keine Einnahmen in diesem Bereich.",list);
+visible.forEach(e=>{
+const r=el("div","pf25-income-row",null,list);
+const info=el("div","pf25-income-detail",null,r);
+el("strong","",euro26(cents26(e)),info);
+el("small","",(sources26().find(x=>x.id===e.sourceId)?.name||"Nicht zugeordnet")+" · "+e.day,info);
+if(e.notes)el("p","pf23-bookmeta",e.notes,info);
+btn("Bearbeiten",()=>editIncome26(e),r,"btn ghost");
+});
+el("p","muted","Die Beträge sind erfasste Einnahmen, nicht automatisch Gewinn. Dein Sparziel wird nicht verändert.",h).style.marginTop="12px";
+}
+function openIncome26(){currentSource26="all";showPage("income26")}
+if(!pages.some(p=>p[0]==="income26"))pages.splice(pages.length-1,0,["income26","€","Nebeneinkommen"]);
+const oldRender26=render;
+render=function(){
+if(page==="income26"){
+$("page-title").textContent="Nebeneinkommen";
+$("date-label").textContent=new Date().toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})+" · 2027";
+const v=$("view");v.replaceChildren();incomePage26(v);
+const nav=$("nav");nav.replaceChildren();
+[
+["dashboard","⌂","Start"],["quests","◇","Quests"],["growth","✧","Hunter"],["archive","▤","Archiv"],["settings","⚙","Setup"]
+].forEach(([id,ico,label])=>{
+const b=btn("",()=>{
+showPage(id);
+if(id==="growth"){
+const tab=Array.from($("view").querySelectorAll(".pf22-tabs button")).find(b=>b.textContent==="Charakter-Editor");
+if(tab)tab.click();
+}
+},nav,id==="archive"?"active":"");
+el("span","pf23-navicon",ico,b);el("span","",label,b);b.setAttribute("aria-label",label);if(id==="archive")b.setAttribute("aria-current","page");
+});
+return;
+}
+oldRender26();
+const v=$("view");
+if(page==="archive"){
+const grid=v.querySelector(".pf23-archive");
+const old=grid&&Array.from(grid.querySelectorAll("button")).find(b=>b.querySelector("strong")?.textContent==="Nebeneinkommen");
+if(old){
+old.onclick=openIncome26;
+const label=old.querySelector("small");if(label)label.textContent="Quellen, Beträge & Verlauf";
+}
+}
+if(page==="growth"&&v.querySelector(".pf22-tabs button.active")?.textContent==="Boss-Quests"){
+const old=v.querySelector(".pf25-income");
+if(old)old.remove();
+}
+};
+render();
+})();
+</script>
 </body>
 </html>
