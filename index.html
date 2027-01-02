@@ -5075,5 +5075,339 @@ importSteps();
 window.addEventListener("hashchange",importSteps);
 })();
 </script>
+
+<style>
+.goal-actions.pf25-gym-actions{grid-template-columns:minmax(0,1fr) auto}
+.pf25-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.pf25-split button{display:flex;align-items:center;gap:8px;min-height:54px;text-align:left;background:#1f1b30;border:1px solid #4d3e6c;border-radius:9px;padding:10px;font-weight:650}
+.pf25-split button[aria-pressed=true]{background:#513b7a;border:2px solid #c6a9ff;color:white;box-shadow:0 0 12px #9a6dfc33}
+.pf25-split button span{font-size:11px;color:#c7afea}
+.pf25-split button:last-child{grid-column:1/-1}
+.pf25-notes{width:100%;min-height:75px;resize:vertical;font:inherit;color:var(--text);background:#10121e;border:1px solid var(--line);border-radius:8px;padding:10px}
+.pf25-income{margin-top:15px;background:linear-gradient(135deg,#251d38,#171827 80%);border-color:#5a4379}
+.pf25-income-list{margin-top:12px}
+.pf25-income-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #423452}
+.pf25-income-detail{min-width:0;overflow-wrap:anywhere}
+.pf25-income-detail small{display:block}
+.pf25-income-value{color:#d9c5ff;font-size:26px;font-weight:750}
+.pf25-quote-tone{font-weight:750;letter-spacing:1.6px;font-size:11px;color:#c7a6ff}
+.pf23-modal[data-pf25-tone=dark]{background:radial-gradient(ellipse at 75% 0%,#3b1b3d,#15121e 64%);border-color:#a76196}
+.pf23-modal[data-pf25-tone=dark] .pf25-quote-tone{color:#ed9acb}
+.pf23-modal[data-pf25-tone=direct]{background:radial-gradient(ellipse at 75% 0%,#30284b,#141625 65%);border-color:#9c80dd}
+@media(max-width:600px){.pf25-split button{font-size:13px;padding:8px}.pf25-income-row{flex-wrap:wrap}}
+</style>
+<script>
+(function(){
+"use strict";
+if(typeof state==="undefined"||!window.pf24Installed||window.pf25Installed)return;
+window.pf25Installed=true;
+
+/* Migration: adds new quests once, keeps existing progress and backups. */
+const newSideGoals=[
+{id:"pf25-book",n:"Eigenes Buch schreiben",t:20,v:0,u:"Kapitel",a:"Wissen",step:1,type:"side"},
+{id:"pf25-anime",n:"Eigenen Anime erstellen",t:12,v:0,u:"Folgen",a:"Wissen",step:1,type:"side"}
+];
+const newBosses=[
+{id:"pf25-boss-anime",n:"Anime fertigstellen",desc:"Das eigene Anime-Projekt bis zur fertigen, abgeschlossenen Version bringen.",target:1,unit:"abgeschlossen",xp:500,progress:0,complete:false},
+{id:"pf25-boss-book",n:"Buch fertigstellen",desc:"Das eigene Buch vollständig schreiben und überarbeiten.",target:1,unit:"abgeschlossen",xp:500,progress:0,complete:false},
+{id:"pf25-boss-income",n:"Nebeneinkommen aufbauen",desc:"Eine eigene zusätzliche Einnahmequelle aufbauen und die ersten tatsächlichen Einnahmen erzielen.",target:1,unit:"abgeschlossen",xp:500,progress:0,complete:false}
+];
+function nameKey(s){return String(s||"").trim().toLowerCase()}
+function migrate25(s){
+if(!s.pf25||typeof s.pf25!=="object")s.pf25={};
+const p=s.pf25;
+if(!Array.isArray(p.income))p.income=[];
+if(!["mixed","dark","calm"].includes(p.quoteMode))p.quoteMode="mixed";
+if(!p.migrated){
+newSideGoals.forEach(g=>{
+if(!s.goals.some(x=>x.id===g.id||nameKey(x.n)===nameKey(g.n)))s.goals.push({...g});
+});
+newBosses.forEach(b=>{
+if(!s.pf22.bosses.some(x=>x.id===b.id||nameKey(x.n)===nameKey(b.n)))s.pf22.bosses.push({...b});
+});
+p.migrated=true;
+}
+return s;
+}
+const oldNorm25=normalize;
+normalize=s=>migrate25(oldNorm25(s));
+state=migrate25(state);save();
+
+/* Gym: 5 Splits, one entry per recorded session, one annual quest increment. */
+const splits=["Brust & Trizeps","Rücken & Bizeps","Schulter & Bauch","Beine","Gemischt"];
+function validDate25(s){
+if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)||s>dateKey())return false;
+const d=new Date(s+"T12:00:00");
+return !isNaN(d)&&dateKey(d)===s;
+}
+function note25(parent,label,value=""){
+const l=el("label","",label,parent);
+const n=el("textarea","pf25-notes",null,l);n.value=value;return n;
+}
+function gymGoal(){return state.goals.find(x=>x.id==="gym")}
+function gymDialog25(fromGoal){
+const {d,f}=modal("Training erfassen");
+el("p","muted","Was hast du heute trainiert?",f);
+const splitGrid=el("div","pf25-split",null,f);
+let selected="";
+splits.forEach((name,i)=>{
+const b=btn("",()=>{
+selected=name;
+Array.from(splitGrid.querySelectorAll("button")).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+},splitGrid,"");
+el("span","","0"+(i+1),b);el("strong","",name,b);b.setAttribute("aria-pressed","false");
+});
+const day=field(f,"Datum",dateKey(),"date");day.max=dateKey();day.required=true;
+const duration=field(f,"Dauer in Minuten (optional)","","number");duration.min="0";duration.max="1440";duration.step="1";
+const notes=note25(f,"Notizen (optional)");
+let check;
+if(!fromGoal){
+const l=el("label","row",null,f);
+check=el("input","pf21-check",null,l);check.type="checkbox";check.checked=!!gymGoal();check.disabled=!gymGoal();
+el("span","","Zur Gym-Jahresquest zählen",l);
+}
+modalFooter(d,f,()=>{
+if(!selected){notify("Wähle zuerst deinen Trainingssplit.");return}
+if(!validDate25(day.value)){notify("Bitte ein gültiges Datum wählen.");return}
+const mins=duration.value===""?0:Number(duration.value);
+if(!Number.isInteger(mins)||mins<0||mins>1440){notify("Bitte eine gültige Trainingsdauer eingeben.");return}
+const g=gymGoal();
+if(fromGoal&&(!g||g.v>=g.t)){notify("Dein Gym-Jahresziel ist bereits erreicht.");return}
+d.close();
+change(()=>{
+let counted=0;
+if((fromGoal||check?.checked)&&g){
+counted=Math.min(1,Math.max(0,g.t-g.v));
+g.v=Math.round((g.v+counted)*100)/100;
+}
+state.pf21.gym.unshift({id:uid(),name:selected,day:day.value,minutes:mins,notes:notes.value.trim(),counted});
+log("Gym · "+selected+(counted?" · +"+fmt(counted)+" Einheit":""),"gym");
+},"Training gespeichert: "+selected);
+});
+}
+const oldGoalCard25=goalCard;
+goalCard=function(parent,g){
+oldGoalCard25(parent,g);
+if(g.id!=="gym")return;
+const c=parent.lastElementChild;
+const actions=c?.querySelector(".goal-actions");
+if(!actions)return;
+actions.classList.add("pf25-gym-actions");
+const input=actions.querySelector("input");
+if(input)input.remove();
+const plus=Array.from(actions.querySelectorAll("button")).find(b=>b.textContent==="+ Fortschritt");
+if(plus){
+plus.textContent="+ Training";
+plus.onclick=()=>gymDialog25(true);
+}
+};
+
+/* Original daily messages; mixed = dark / direct / calm.
+   Dark mode challenges actions and excuses rather than the person's value. */
+const quoteBanks={
+dark:[
+"Dein Plan ist beeindruckend. Schade, dass er noch auf seine Umsetzung wartet.",
+"Du hast deiner Zukunft viel versprochen. Heute kannst du endlich eine Anzahlung leisten.",
+"Du willst eine andere Geschichte, aber schreibst freiwillig dieselbe Seite. Dreh sie um.",
+"Wenn deine Ausreden heute ein Level hätten, wären sie vermutlich weiter als du. Zeit für einen Schritt nach vorne.",
+"Dein Potenzial ist kein Erfolg. Es ist eine Möglichkeit, die auf deine Entscheidung wartet.",
+"Du kannst noch hundertmal ankündigen, dass du anfängst. Oder du lässt eine Tat für dich sprechen.",
+"Du wartest auf den perfekten Moment, während gewöhnliche Momente ungenutzt vorbeiziehen.",
+"Ein großes Ziel und ein leerer Kalender ergeben noch keine Legende.",
+"Du hast genug Pläne, um drei Leben zu füllen. Fang mit dem an, das du tatsächlich lebst.",
+"Wenn du dich jedes Mal selbst überzeugst, warum etwas nicht geht, wirst du im Überzeugen richtig gut. Nur nicht im Erreichen.",
+"Dein zukünftiges Ich bestellt keine Versprechen. Es braucht etwas, das du tatsächlich getan hast.",
+"Du willst den Endgegner sehen und lässt das erste Kapitel offen. Spiel weiter.",
+"Die Ausrede klingt überzeugend. Das Ergebnis interessiert sich trotzdem nicht für sie.",
+"Deine Ambitionen sind laut. Gib deinen Handlungen Gelegenheit, mitzuhalten.",
+"Das Ziel wird nicht kleiner, nur weil du es aus den Augen verlierst. Der nächste Schritt kann trotzdem klein sein.",
+"Du musst nicht so tun, als wäre dein Weg leicht. Aber du musst ihn auch nicht vor dir hertragen wie eine Ausrede.",
+"Der Schatten, vor dem du wegläufst, ist manchmal nur ein unerledigter Anfang.",
+"Deine Zukunft hat keine Verwendung für all die Male, die du beinahe angefangen hast.",
+"Ein Titel ohne Taten ist nur hübscher Text auf einem Bildschirm.",
+"Du willst Kontrolle über dein Leben? Beginne mit einer Entscheidung, die du heute wirklich beeinflussen kannst.",
+"Ein cleverer Grund fürs Aufschieben bleibt am Ende ein Grund fürs Aufschieben.",
+"Du kannst die Welt beeindrucken oder ein Leben aufbauen, das dich selbst überzeugt. Entscheide, was zählt.",
+"Wenn dein Vorhaben immer morgen beginnt, hat es noch keinen richtigen Starttermin.",
+"Die beste Antwort auf deinen inneren Zweifel ist kein Streit. Es ist ein machbarer Schritt."
+],
+direct:[
+"Nicht jeder schwere Tag braucht mehr Druck. Manche brauchen einen besseren Plan.",
+"Ob du dich motiviert fühlst oder nicht: Eine kleine, vernünftige Handlung ist heute möglich.",
+"Ein Ziel ohne nächsten Schritt ist nur ein Wunsch. Mach den nächsten Schritt konkret.",
+"Die Richtung zählt mehr als die Inszenierung.",
+"Wenn du einen Rückschlag hast, ändere die Strategie statt dein ganzes Ziel zu verurteilen.",
+"Du brauchst weder Applaus noch eine perfekte Serie, um weiterzukommen.",
+"Disziplin heißt auch, rechtzeitig eine Pause zu machen und morgen wieder da zu sein.",
+"Wenn ein Problem zu groß wirkt, zerlege es. Dann fang mit einem Teil an.",
+"Du darfst hohe Ansprüche haben, ohne dich an ihnen zu zerbrechen.",
+"Kein Mensch kann alles gleichzeitig aufbauen. Entscheide, worauf du dich heute konzentrierst.",
+"Vergleiche deine Taten mit deinen Zielen, nicht dein Leben mit fremden Highlights.",
+"Mach eine Sache richtig bewusst, statt fünf Dinge halbherzig anzufangen.",
+"Du brauchst keinen perfekten Jahresplan. Du brauchst einen realistischen Plan für den nächsten Schritt.",
+"Stoße die Tür auf, die du öffnen kannst. Die anderen laufen dir nicht weg.",
+"Was du heute gelernt hast, ist auch dann wertvoll, wenn niemand es sehen kann.",
+"Dein Sieg besteht manchmal darin, einen alten Reflex nicht mehr automatisch zu wiederholen.",
+"Du musst nicht jede Herausforderung alleine lösen.",
+"Wenn dein Plan nicht funktioniert, ist das Feedback. Kein endgültiges Urteil.",
+"Schreib den ersten Absatz, nicht das perfekte Ende.",
+"Der erste Entwurf darf schlecht sein. Er muss nur existieren.",
+"Ein sinnvoller Rhythmus schlägt ein kurzes Feuerwerk.",
+"Du musst nicht immer stärker sein. Manchmal musst du einfach klüger mit deiner Energie umgehen.",
+"Das Tempo darf sich ändern. Die Richtung darf bleiben.",
+"Mach heute eine Sache, die dein morgiges Leben tatsächlich leichter macht."
+],
+calm:[
+"Dein Wert hängt nicht von deiner Leistung ab. Deine Ziele dürfen trotzdem wichtig sein.",
+"Auch die ruhigen Kapitel gehören zur Geschichte.",
+"Du darfst heute stolz auf etwas Kleines sein.",
+"Ein Tag mit Erholung ist kein verlorener Tag.",
+"Deine Emotionen müssen nicht verschwinden, damit du deinen Weg weitergehen kannst.",
+"Du bist nicht verpflichtet, jede Meinung in dein Herz zu lassen.",
+"Du kannst Grenzen setzen und trotzdem freundlich bleiben.",
+"Die beste Version von dir muss keine kalte Version von dir sein.",
+"Wer sich selbst ernst nimmt, darf auch seine Bedürfnisse ernst nehmen.",
+"Du hast schon Dinge gelernt, die dein früheres Ich erst noch verstehen musste.",
+"Es ist okay, wenn du für manche Veränderungen mehr Zeit brauchst.",
+"Dein Leben ist nicht nur eine Reihe von Prüfungen.",
+"Manchmal beginnt Stärke damit, dass du endlich aufhörst, dich zu bekämpfen.",
+"Du musst nicht jedes Kapitel deines Lebens alleine schreiben.",
+"Du darfst Ziele anpassen, wenn dein Leben sich verändert.",
+"Ein Rückschlag löscht nicht aus, was du vorher geschafft hast.",
+"Du kannst dir vergeben, ohne deine Verantwortung abzugeben.",
+"Nicht jeder Tag muss eine Heldengeschichte werden.",
+"Ein bisschen mehr Frieden mit dir selbst ist ebenfalls Fortschritt.",
+"Die Menschen, die dir guttun, sind keine Ablenkung von deinen Zielen.",
+"Auch wenn du noch nicht am Ziel bist, darfst du das Unterwegssein genießen.",
+"Deine Träume dürfen groß sein und deine heutigen Schritte klein.",
+"Ein guter Anfang braucht keine Zuschauer.",
+"Du bist mehr als deine offenen Aufgaben."
+]
+};
+const quoteEndings={
+dark:["Heute zählt, was du daraus machst.","Weniger Ankündigung. Mehr Umsetzung.","Kein Drama. Eine konkrete Handlung.","Fang an, auch wenn keiner zuschaut.","Lass aus dem Gedanken einen nächsten Schritt werden.","Nicht perfekt. Aber echt."],
+direct:["Wähle eine konkrete Aufgabe.","Dein nächster Schritt genügt.","Bleib klar und realistisch.","Tu etwas, das du beeinflussen kannst.","Lass dir Raum zum Lernen.","Du bestimmst dein Tempo."],
+calm:["Pass heute auf dich auf.","Du darfst in deinem Tempo wachsen.","Auch das ist Teil deines Weges.","Mach es für dich.","Ein bewusster Moment reicht.","Die Geschichte geht weiter."]
+};
+function quote25(){
+const d=new Date();
+const day=Math.max(0,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/86400000));
+const mode=state.pf25.quoteMode;
+const tones=["dark","direct","calm"];
+const tone=mode==="mixed"?tones[day%3]:mode;
+const offset=mode==="mixed"?Math.floor(day/3):day;
+const bank=quoteBanks[tone],end=quoteEndings[tone],i=offset%(bank.length*end.length);
+return {tone,text:bank[i%bank.length]+" "+end[Math.floor(i/bank.length)],label:{dark:"DARK MOTIVATION",direct:"REAL TALK",calm:"MENTAL RESET"}[tone]};
+}
+function showQuote25(){
+let d=document.getElementById("pf23-quote-dialog");
+if(!d){d=el("dialog","pf23-modal",null,document.body);d.id="pf23-quote-dialog"}
+const q=quote25();
+d.dataset.pf25Tone=q.tone;
+d.replaceChildren();
+el("small","pf25-quote-tone","REN · "+q.label,d);
+el("p","pf23-quote",q.text,d);
+btn("Weiter",()=>d.close(),d,"btn primary");
+if(!d.open)d.showModal();
+}
+const oldHero25=hero;
+hero=function(parent){
+oldHero25(parent);
+const heroCard=parent.lastElementChild;
+const b=heroCard?.querySelector(".pf23-bubble");
+if(b){
+b.replaceChildren();
+el("span","",quote25().text,b);
+b.onclick=showQuote25;
+}
+};
+const oldSettings25=settingsPage;
+settingsPage=function(v){
+oldSettings25(v);
+const c=block(v);c.style.marginTop="15px";heading(c,"Rens Motivation");
+el("p","muted","Gemischt wechselt täglich zwischen Dark Motivation, Real Talk und Mental Reset.",c);
+const row=el("div","pf24-filter",null,c);
+[["mixed","Gemischt"],["dark","Dark Motivation"],["calm","Ruhig"]].forEach(([id,label])=>{
+btn(label,()=>{state.pf25.quoteMode=id;save();render()},row,"btn"+(state.pf25.quoteMode===id?" primary":""));
+});
+btn("Vorschau",showQuote25,c,"btn");
+};
+
+/* Income ledger: actual recorded receipts, stored in cents, no savings double-count.
+   Can edit / delete entries, all amounts reflect the ledger rather than a hardcoded cap. */
+const euro=c=>(c/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+function incomeTotal25(){return state.pf25.income.reduce((s,e)=>s+(Number.isSafeInteger(e.cents)?e.cents:0),0)}
+function incomeEditor25(entry){
+const {d,f}=modal(entry?"Einnahme bearbeiten":"Nebeneinkommen eintragen");
+const amount=field(f,"Eingenommener Betrag in €",entry?(entry.cents/100).toFixed(2):"","number");
+amount.min="0.01";amount.step="0.01";amount.max="100000000";amount.required=true;
+const date=field(f,"Datum",entry?.day||dateKey(),"date");date.max=dateKey();date.required=true;
+const source=field(f,"Quelle / Projekt (optional)",entry?.source||"");source.maxLength=100;
+const notes=note25(f,"Notizen (optional)",entry?.notes||"");
+modalFooter(d,f,()=>{
+const raw=Number(amount.value);
+const cents=Math.round(raw*100);
+if(!validDate25(date.value)||!Number.isSafeInteger(cents)||cents<=0||raw>100000000){notify("Bitte gültigen Betrag und Datum eingeben.");return}
+const record={cents,day:date.value,source:source.value.trim(),notes:notes.value.trim()};
+d.close();
+change(()=>{
+if(entry)Object.assign(entry,record);
+else state.pf25.income.push({...record,id:uid()});
+},entry?"Einnahme aktualisiert":"Einnahme gespeichert");
+},entry?()=>{
+if(confirm("Diesen Einnahme-Eintrag löschen?")){
+d.close();
+change(()=>state.pf25.income=state.pf25.income.filter(x=>x.id!==entry.id),"Einnahme gelöscht");
+}
+}:null);
+}
+function incomeCard25(v){
+const c=block(v,"card pf25-income");
+c.id="pf25-income";
+heading(c,"Nebeneinkommen · Einnahmen");
+el("small","eyebrow","GESAMTEINNAHMEN",c);
+el("div","pf25-income-value",euro(incomeTotal25()),c);
+el("p","muted","Tatsächlich erhaltene Beträge. Keine automatische Anrechnung auf dein Sparziel; Einnahmen sind nicht automatisch Gewinn.",c);
+btn("+ Einnahme",()=>incomeEditor25(),c,"btn primary").style.marginTop="12px";
+const list=el("div","pf25-income-list",null,c);
+const items=state.pf25.income.slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)));
+if(!items.length)el("p","muted","Noch keine Einnahmen erfasst.",list);
+items.forEach(e=>{
+const r=el("div","pf25-income-row",null,list);
+const info=el("div","pf25-income-detail",null,r);
+el("strong","",euro(e.cents)+(e.source?" · "+e.source:""),info);
+el("small","",e.day,info);
+if(e.notes)el("p","pf23-bookmeta",e.notes,info);
+btn("Bearbeiten",()=>incomeEditor25(e),r,"btn ghost");
+});
+}
+function openIncome25(){
+showPage("growth");
+const tab=Array.from($("view").querySelectorAll(".pf22-tabs button")).find(b=>b.textContent==="Boss-Quests");
+if(tab)tab.click();
+document.getElementById("pf25-income")?.scrollIntoView?.({behavior:"smooth",block:"start"});
+}
+const oldRender25=render;
+render=function(){
+oldRender25();
+const v=$("view");
+if(page==="extras"&&v.querySelector(".pf21-tabs button.active")?.textContent==="Gym"){
+const button=Array.from(v.querySelectorAll("button")).find(b=>b.textContent==="+ Training erfassen");
+if(button)button.onclick=()=>gymDialog25(false);
+}
+if(page==="growth"&&v.querySelector(".pf22-tabs button.active")?.textContent==="Boss-Quests")incomeCard25(v);
+if(page==="archive"){
+const grid=v.querySelector(".pf23-archive");
+if(grid){
+const b=btn("",openIncome25,grid,"pf23-link");
+el("span","pf23-navicon","€",b);el("strong","","Nebeneinkommen",b);el("small","","Einnahmen und Verlauf",b);
+}
+}
+};
+render();
+/* Replace the initial 2.3 dialog only if it is still open; future Ren clicks use the new messages. */
+if(document.getElementById("pf23-quote-dialog")?.open)showQuote25();
+})();
+</script>
 </body>
 </html>
